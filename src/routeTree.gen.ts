@@ -39,6 +39,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as CitySlugRouteImport } from './routes/city.$slug'
 import { Route as CompareSlugRouteImport } from './routes/compare.$slug'
 import { Route as EggRateDateRouteImport } from './routes/egg-rate.$date'
+import { Route as HindiIndexRouteImport } from './routes/hindi/index'
 import { Route as StateSlugRouteImport } from './routes/state.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminActivityLogsRouteImport } from './routes/_authenticated/admin/activity-logs'
@@ -67,6 +68,7 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as ApiCronUpdateNeccRatesRouteImport } from './routes/api.cron.update-necc-rates'
 import { Route as ApiCronUpdateRatesRouteImport } from './routes/api.cron.update-rates'
 import { Route as CitySlugEggRateHistoryRouteImport } from './routes/city.$slug.egg-rate-history'
+import { Route as HindiCitySlugRouteImport } from './routes/hindi/city.$slug'
 import { Route as StateSlugEggRateHistoryRouteImport } from './routes/state.$slug.egg-rate-history'
 
 const IndexRoute = IndexRouteImport.update({
@@ -216,6 +218,11 @@ const CompareSlugRoute = CompareSlugRouteImport.update({
 const EggRateDateRoute = EggRateDateRouteImport.update({
   id: '/egg-rate/$date',
   path: '/egg-rate/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HindiIndexRoute = HindiIndexRouteImport.update({
+  id: '/hindi/',
+  path: '/hindi/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StateSlugRoute = StateSlugRouteImport.update({
@@ -373,6 +380,11 @@ const CitySlugEggRateHistoryRoute = CitySlugEggRateHistoryRouteImport.update({
   path: '/egg-rate-history',
   getParentRoute: () => CitySlugRoute,
 } as any)
+const HindiCitySlugRoute = HindiCitySlugRouteImport.update({
+  id: '/hindi/city/$slug',
+  path: '/hindi/city/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StateSlugEggRateHistoryRoute = StateSlugEggRateHistoryRouteImport.update({
   id: '/egg-rate-history',
   path: '/egg-rate-history',
@@ -410,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/egg-rate/$date': typeof EggRateDateRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog/': typeof BlogIndexRoute
+  '/hindi/': typeof HindiIndexRoute
   '/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/admin/ads': typeof AuthenticatedAdminAdsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -436,6 +449,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/update-necc-rates': typeof ApiCronUpdateNeccRatesRoute
   '/api/cron/update-rates': typeof ApiCronUpdateRatesRoute
   '/city/$slug/egg-rate-history': typeof CitySlugEggRateHistoryRoute
+  '/hindi/city/$slug': typeof HindiCitySlugRoute
   '/state/$slug/egg-rate-history': typeof StateSlugEggRateHistoryRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
 }
@@ -469,6 +483,7 @@ export interface FileRoutesByTo {
   '/egg-rate/$date': typeof EggRateDateRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog': typeof BlogIndexRoute
+  '/hindi': typeof HindiIndexRoute
   '/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/admin/ads': typeof AuthenticatedAdminAdsRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -495,6 +510,7 @@ export interface FileRoutesByTo {
   '/api/cron/update-necc-rates': typeof ApiCronUpdateNeccRatesRoute
   '/api/cron/update-rates': typeof ApiCronUpdateRatesRoute
   '/city/$slug/egg-rate-history': typeof CitySlugEggRateHistoryRoute
+  '/hindi/city/$slug': typeof HindiCitySlugRoute
   '/state/$slug/egg-rate-history': typeof StateSlugEggRateHistoryRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
 }
@@ -531,6 +547,7 @@ export interface FileRoutesById {
   '/egg-rate/$date': typeof EggRateDateRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog/': typeof BlogIndexRoute
+  '/hindi/': typeof HindiIndexRoute
   '/_authenticated/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/_authenticated/admin/ads': typeof AuthenticatedAdminAdsRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -557,6 +574,7 @@ export interface FileRoutesById {
   '/api/cron/update-necc-rates': typeof ApiCronUpdateNeccRatesRoute
   '/api/cron/update-rates': typeof ApiCronUpdateRatesRoute
   '/city/$slug/egg-rate-history': typeof CitySlugEggRateHistoryRoute
+  '/hindi/city/$slug': typeof HindiCitySlugRoute
   '/state/$slug/egg-rate-history': typeof StateSlugEggRateHistoryRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
 }
@@ -593,6 +611,7 @@ export interface FileRouteTypes {
     | '/egg-rate/$date'
     | '/state/$slug'
     | '/blog/'
+    | '/hindi/'
     | '/admin/activity-logs'
     | '/admin/ads'
     | '/admin/ai'
@@ -619,6 +638,7 @@ export interface FileRouteTypes {
     | '/api/cron/update-necc-rates'
     | '/api/cron/update-rates'
     | '/city/$slug/egg-rate-history'
+    | '/hindi/city/$slug'
     | '/state/$slug/egg-rate-history'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -652,6 +672,7 @@ export interface FileRouteTypes {
     | '/egg-rate/$date'
     | '/state/$slug'
     | '/blog'
+    | '/hindi'
     | '/admin/activity-logs'
     | '/admin/ads'
     | '/admin/ai'
@@ -678,6 +699,7 @@ export interface FileRouteTypes {
     | '/api/cron/update-necc-rates'
     | '/api/cron/update-rates'
     | '/city/$slug/egg-rate-history'
+    | '/hindi/city/$slug'
     | '/state/$slug/egg-rate-history'
     | '/admin'
   id:
@@ -713,6 +735,7 @@ export interface FileRouteTypes {
     | '/egg-rate/$date'
     | '/state/$slug'
     | '/blog/'
+    | '/hindi/'
     | '/_authenticated/admin/activity-logs'
     | '/_authenticated/admin/ads'
     | '/_authenticated/admin/ai'
@@ -739,6 +762,7 @@ export interface FileRouteTypes {
     | '/api/cron/update-necc-rates'
     | '/api/cron/update-rates'
     | '/city/$slug/egg-rate-history'
+    | '/hindi/city/$slug'
     | '/state/$slug/egg-rate-history'
     | '/_authenticated/admin/'
   fileRoutesById: FileRoutesById
@@ -774,6 +798,8 @@ export interface RootRouteChildren {
   EggRateDateRoute: typeof EggRateDateRoute
   StateSlugRoute: typeof StateSlugRouteWithChildren
   BlogIndexRoute: typeof BlogIndexRoute
+  HindiIndexRoute: typeof HindiIndexRoute
+  HindiCitySlugRoute: typeof HindiCitySlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -988,6 +1014,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EggRateDateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hindi/': {
+      id: '/hindi/'
+      path: '/hindi'
+      fullPath: '/hindi/'
+      preLoaderRoute: typeof HindiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/state/$slug': {
       id: '/state/$slug'
       path: '/state/$slug'
@@ -1184,6 +1217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CitySlugEggRateHistoryRouteImport
       parentRoute: typeof CitySlugRoute
     }
+    '/hindi/city/$slug': {
+      id: '/hindi/city/$slug'
+      path: '/hindi/city/$slug'
+      fullPath: '/hindi/city/$slug'
+      preLoaderRoute: typeof HindiCitySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/state/$slug/egg-rate-history': {
       id: '/state/$slug/egg-rate-history'
       path: '/egg-rate-history'
@@ -1333,6 +1373,8 @@ const rootRouteChildren: RootRouteChildren = {
   EggRateDateRoute: EggRateDateRoute,
   StateSlugRoute: StateSlugRouteWithChildren,
   BlogIndexRoute: BlogIndexRoute,
+  HindiIndexRoute: HindiIndexRoute,
+  HindiCitySlugRoute: HindiCitySlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
