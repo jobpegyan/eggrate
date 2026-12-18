@@ -1,5 +1,6 @@
 import { getCurrentDate, getCurrentDateTime, getYesterdayDate } from "@/lib/date-system";
 import { validatePublicUrl } from "@/lib/security.server";
+import { fetchAllRows } from "@/lib/fetch-all-rows";
 
 export interface NECCRecord {
   centre: string;
@@ -149,10 +150,15 @@ export class NECCConnectorEngine {
     const params = new URLSearchParams();
     params.append("ddlMonth", monthStr);
     params.append("ddlYear", yearStr);
-    params.append("btnSearch", "Search");
+    params.append("rblReportType", "DailyReport");
+    params.append("btnReport", "Get Sheet");
 
     try {
-      const res = await fetch(this.baseUrl, {
+      let res: Response | null = null;
+      let lastFetchError: any = null;
+      for (let attempt = 0; attempt < 2 && !res; attempt++) {
+        try {
+          res = await fetch(this.baseUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
@@ -161,9 +167,15 @@ export class NECCConnectorEngine {
           "Origin": "https://www.e2necc.com",
           "Referer": "https://www.e2necc.com/home/eggprice",
         },
-        body: params,
-        signal: AbortSignal.timeout(12000),
-      });
+            body: params,
+            signal: AbortSignal.timeout(30000),
+          });
+        } catch (fetchErr: any) {
+          lastFetchError = fetchErr;
+          res = null;
+        }
+      }
+      if (!res) throw lastFetchError || new Error("NECC portal unreachable");
 
       if (!res.ok) {
         return {
@@ -182,7 +194,8 @@ export class NECCConnectorEngine {
 
       const html = await res.text();
       const tables = html.match(/<table[\s\S]*?<\/table>/gi) || [];
-      const table2 = tables[2];
+      const table2 =
+        tables.find((t) => /Name Of Zone/i.test(t)) || tables[2];
 
       if (!table2) {
         return {
@@ -285,6 +298,9 @@ export class NECCConnectorEngine {
 
   /**
    * Executes automatic daily synchronization of official NECC rates into Supabase DB.
+   * Imports EVERY day of the current month up to today (not just today), so days
+   * missed while cron was down are backfilled automatically on the next run.
+   * Early in a month it also re-imports the previous month.
    */
   async fetchCurrentNECCRates(): Promise<{
     success: boolean;
@@ -298,105 +314,158 @@ export class NECCConnectorEngine {
 
     const todayStr = getCurrentDate();
     const [yearStr, monthStr, dayStr] = todayStr.split("-");
-    const year = parseInt(yearStr, 10);
-    const month = parseInt(monthStr, 10);
-    const day = parseInt(dayStr, 10);
+    const year = parseInt(yearStr!, 10);
+    const month = parseInt(monthStr!, 10);
+    const day = parseInt(dayStr!, 10);
 
-    const monthResult = await this.fetchNECCMonth(year, month);
-    if (!monthResult.success) {
+    const monthsToFetch = [{ year, month }];
+    if (day <= 7) {
+      monthsToFetch.push(month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 });
+    }
+
+    const allRecords: NECCRecord[] = [];
+    let coveragePercent = 0;
+    let fetchError = "";
+    for (const m of monthsToFetch) {
+      const monthResult = await this.fetchNECCMonth(m.year, m.month);
+      if (!monthResult.success) {
+        fetchError = monthResult.validationErrors[0] || "Unknown NECC fetch error";
+        continue;
+      }
+      coveragePercent = Math.max(coveragePercent, monthResult.coveragePercent);
+      // Backfill: every published day up to today, never future dates.
+      allRecords.push(...monthResult.parsedRecords.filter((r) => r.rate_date <= todayStr));
+    }
+
+    if (allRecords.length === 0) {
       return {
         success: false,
         date: todayStr,
         importedCount: 0,
         dbConfirmedCount: 0,
         coveragePercent: 0,
-        note: `NECC Fetch Failed: ${monthResult.validationErrors[0] || "Unknown error"}`,
+        note: `NECC Fetch Failed: ${fetchError || "no records parsed"}`,
       };
     }
 
-    // Filter today's records
-    const todayRecords = monthResult.parsedRecords.filter((r) => r.day === day || r.rate_date === todayStr);
-    const recordsToImport = todayRecords.length > 0 ? todayRecords : monthResult.parsedRecords.filter((r) => r.day === day - 1);
+    const todayCount = allRecords.filter((r) => r.rate_date === todayStr).length;
 
-    // Load DB cities and markets
-    const { data: dbCities } = await supabaseAdmin.from("cities").select("id, name, slug, state_id").limit(5000);
-    const { data: dbMarkets } = await supabaseAdmin.from("markets").select("id, name, slug, city_id").limit(5000);
+    // Load DB cities and markets (paginated: PostgREST caps each request at 1000 rows)
+    const { data: dbCities } = await fetchAllRows<any>((from, to) =>
+      supabaseAdmin.from("cities").select("id, name, slug, state_id").range(from, to),
+    );
+    const { data: dbMarkets } = await fetchAllRows<any>((from, to) =>
+      supabaseAdmin.from("markets").select("id, name, slug, city_id").range(from, to),
+    );
 
-    const dbRows: any[] = [];
-    const startTime = getCurrentDateTime();
-
-    for (const rec of recordsToImport) {
-      const cleanLower = rec.mappedCity?.toLowerCase() || rec.centre.toLowerCase();
-      const foundCity = (dbCities || []).find((c) => c.name.toLowerCase() === cleanLower || c.slug.toLowerCase() === cleanLower);
-
-      if (foundCity) {
-        const foundMarket = (dbMarkets || []).find((m) => m.city_id === foundCity.id);
-        dbRows.push({
-          city_id: foundCity.id,
-          state_id: foundCity.state_id,
-          market_id: foundMarket?.id || null,
-          egg_rate: rec.egg_rate,
-          tray_price: rec.tray_price,
-          hundred_price: rec.hundred_price,
-          peti_price: rec.peti_price,
-          wholesale_price: rec.egg_rate,
-          retail_price: Number((rec.egg_rate * 1.06).toFixed(2)),
-          currency: "INR",
-          effective_date: rec.rate_date,
-          is_verified: true,
-          is_published: true,
-          published_at: startTime,
-          updated_at: startTime,
-          notes: `Official NECC Suggested Rate (${rec.centre})`,
-        });
-      }
+    const cityByKey = new Map<string, any>();
+    for (const c of dbCities) {
+      cityByKey.set(c.name.toLowerCase(), c);
+      cityByKey.set(c.slug.toLowerCase(), c);
     }
+    const marketByCityId = new Map<string, any>();
+    for (const m of dbMarkets) {
+      if (!marketByCityId.has(m.city_id)) marketByCityId.set(m.city_id, m);
+    }
+
+    // A null market_id never conflicts in Postgres, so upserts would duplicate
+    // rows instead of updating. Ensure every matched city has a market.
+    const matchedCities = new Map<string, any>();
+    for (const rec of allRecords) {
+      const key = (rec.mappedCity || rec.centre).toLowerCase();
+      const city = cityByKey.get(key);
+      if (city) matchedCities.set(city.id, city);
+    }
+    const citiesMissingMarket = [...matchedCities.values()].filter((c) => !marketByCityId.has(c.id));
+    if (citiesMissingMarket.length > 0) {
+      const { data: createdMarkets } = await supabaseAdmin
+        .from("markets")
+        .upsert(
+          citiesMissingMarket.map((c) => ({
+            city_id: c.id,
+            state_id: c.state_id,
+            name: `${c.name} Main Market`,
+            slug: `${c.slug}-main-market`,
+            market_type: "both" as const,
+            supports_wholesale: true,
+            supports_retail: true,
+            status: "active" as const,
+          })),
+          { onConflict: "slug" },
+        )
+        .select("id, city_id");
+      for (const m of createdMarkets || []) marketByCityId.set(m.city_id, m);
+    }
+
+    const startTime = getCurrentDateTime();
+    const rowByKey = new Map<string, any>();
+    for (const rec of allRecords) {
+      const key = (rec.mappedCity || rec.centre).toLowerCase();
+      const foundCity = cityByKey.get(key);
+      if (!foundCity) continue;
+      const marketId = marketByCityId.get(foundCity.id)?.id || null;
+      if (!marketId) continue;
+      rowByKey.set(`${foundCity.id}|${marketId}|${rec.rate_date}`, {
+        city_id: foundCity.id,
+        state_id: foundCity.state_id,
+        market_id: marketId,
+        egg_rate: rec.egg_rate,
+        dozen_price: Number((rec.egg_rate * 12).toFixed(2)),
+        tray_price: rec.tray_price,
+        hundred_price: rec.hundred_price,
+        peti_price: rec.peti_price,
+        wholesale_price: rec.egg_rate,
+        retail_price: Number((rec.egg_rate * 1.06).toFixed(2)),
+        currency: "INR",
+        effective_date: rec.rate_date,
+        is_verified: true,
+        is_published: true,
+        published_at: startTime,
+        updated_at: startTime,
+        notes: `Official NECC Suggested Rate (${rec.centre})`,
+      });
+    }
+    const dbRows = [...rowByKey.values()];
 
     let importedCount = 0;
     let upsertErrorMsg = "";
-
-    // Detailed diagnostic logging
-    console.log(`[NECC] todayStr=${todayStr} day=${day} recordsToImport=${recordsToImport.length} dbCities=${dbCities?.length} dbMarkets=${dbMarkets?.length} dbRows=${dbRows.length}`);
-
-    if (dbRows.length === 0) {
-      console.warn("[NECC] dbRows is empty — no cities matched. recordsToImport sample:", JSON.stringify(recordsToImport.slice(0, 3)));
-    }
-
-    if (dbRows.length > 0) {
-      const { error: upsertErr } = await supabaseAdmin.from("egg_rates").upsert(dbRows, {
+    for (let i = 0; i < dbRows.length; i += 500) {
+      const batch = dbRows.slice(i, i + 500);
+      const { error: upsertErr } = await supabaseAdmin.from("egg_rates").upsert(batch, {
         onConflict: "city_id,market_id,effective_date",
         ignoreDuplicates: false,
       } as any);
-
-      if (!upsertErr) {
-        importedCount = dbRows.length;
-        console.log(`[NECC] Upsert success: ${importedCount} rows`);
-        try {
-          const { syncSubCityRatesFromMainCities } = await import("./subcity-sync.server");
-          const syncRes = await syncSubCityRatesFromMainCities(todayStr);
-          console.log(`[NECC] Sub-city sync completed: synced ${syncRes.ratesSynced} rows across ${syncRes.subCitiesProcessed} sub-cities`);
-        } catch (subErr: any) {
-          console.warn("[NECC] Sub-city sync warning:", subErr?.message);
-        }
-      } else {
+      if (upsertErr) {
         upsertErrorMsg = upsertErr.message;
-        console.error("[NECC] Upsert error:", upsertErr.message, upsertErr);
+        console.error("[NECC] Upsert error:", upsertErr.message);
+        break;
+      }
+      importedCount += batch.length;
+    }
+
+    if (importedCount > 0) {
+      // Propagate main-city rates to sub-cities for today and yesterday,
+      // so "yesterday / change" values are real, not leftovers from a gap.
+      try {
+        const { syncSubCityRatesFromMainCities } = await import("./subcity-sync.server");
+        await syncSubCityRatesFromMainCities(todayStr);
+        await syncSubCityRatesFromMainCities(getYesterdayDate(todayStr));
+      } catch (subErr: any) {
+        console.warn("[NECC] Sub-city sync warning:", subErr?.message);
       }
     }
 
-    // Verification Query — use service_role so RLS doesn't block
-    const { data: dbCheck, error: checkErr } = await supabaseAdmin
+    const { count: dbConfirmedCount } = await supabaseAdmin
       .from("egg_rates")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .eq("effective_date", todayStr)
       .eq("is_published", true);
 
-    const dbConfirmedCount = dbCheck?.length || 0;
-    console.log(`[NECC] DB verify: confirmed=${dbConfirmedCount} checkErr=${checkErr?.message}`);
+    const isSuccess = importedCount > 0 && !upsertErrorMsg;
+    const note = isSuccess
+      ? `Imported ${importedCount} NECC rate record(s) up to ${todayStr} (today: ${todayCount} centre(s)${todayCount === 0 ? ", today not published by NECC yet" : ""}). DB confirmed today: ${dbConfirmedCount || 0}.`
+      : `Failed to insert NECC rates. dbRows=${dbRows.length} upsertError=${upsertErrorMsg || "none"}`;
 
-    const isSuccess = importedCount > 0 || dbConfirmedCount > 0;
-
-    // Audit log
     try {
       await supabaseAdmin.from("automation_audit_logs").insert({
         job_id: `necc-${Date.now()}`,
@@ -404,12 +473,13 @@ export class NECCConnectorEngine {
         status: isSuccess ? "success" : "failed",
         details: {
           target_date: todayStr,
-          fetched: recordsToImport.length,
+          fetched: allRecords.length,
+          today_centres: todayCount,
           db_rows_prepared: dbRows.length,
           imported: importedCount,
-          db_confirmed: dbConfirmedCount,
+          db_confirmed: dbConfirmedCount || 0,
           upsert_error: upsertErrorMsg || null,
-          coverage_percent: monthResult.coveragePercent,
+          coverage_percent: coveragePercent,
           timestamp: startTime,
         },
       });
@@ -421,12 +491,9 @@ export class NECCConnectorEngine {
       success: isSuccess,
       date: todayStr,
       importedCount,
-      dbConfirmedCount,
-      coveragePercent: monthResult.coveragePercent,
-      note: isSuccess
-        ? `Successfully imported ${importedCount} official NECC rate records for ${todayStr}. DB confirmed: ${dbConfirmedCount}.`
-        : `Failed to insert NECC rates. dbRows=${dbRows.length} upsertError=${upsertErrorMsg || "none"} dbConfirmed=${dbConfirmedCount}`,
+      dbConfirmedCount: dbConfirmedCount || 0,
+      coveragePercent,
+      note,
     };
   }
 }
-
