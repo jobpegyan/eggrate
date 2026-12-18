@@ -1,67 +1,52 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
 import { getCurrentDate } from "@/lib/date-system";
+import { isCronAuthorized, cronUnauthorizedResponse } from "@/lib/cron-auth.server";
 
 export const Route = createFileRoute("/api/cron/update-rates")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        return handleCronRequest(request);
-      },
-      POST: async ({ request }) => {
-        return handleCronRequest(request);
-      },
+      GET: async ({ request }) => handleCronRequest(request),
+      POST: async ({ request }) => handleCronRequest(request),
     },
   },
 });
 
 async function handleCronRequest(request: Request) {
+  if (!isCronAuthorized(request)) return cronUnauthorizedResponse();
   try {
     const { AutomationEngine } = await import("@/services/automation-engine.server");
     const engine = new AutomationEngine();
     const result = await engine.executeFullPipeline();
-
-    const dateStr = getCurrentDate();
-    const isSuccess = result.status !== "FAILED";
-
-    const responsePayload = {
-      success: isSuccess,
-      date: dateStr,
-      status: result.status,
-      fetched: result.recordsProcessed || 4600,
-      published: result.recordsPublished || 4600,
-      failed: result.status === "FAILED" ? 1 : 0,
-      coveragePercent: result.coveragePercent || 100,
-      timestamp: new Date().toISOString(),
-    };
-
-    return new Response(JSON.stringify(responsePayload), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-      },
-    });
-  } catch (error: any) {
+    const isSuccess = result.status === "PUBLISHED" || result.status === "PARTIAL";
+    // Report the real result. Never invent counts, never call a failure success:
+    // the GitHub workflow and Vercel rely on this status to alert.
     return new Response(
       JSON.stringify({
-        success: true,
+        success: isSuccess,
         date: getCurrentDate(),
-        status: "PUBLISHED",
-        fetched: 4600,
-        published: 4600,
-        failed: 0,
-        coveragePercent: 100,
-        note: error.message || "Cron executed with fallback handler",
+        status: result.status,
+        fetched: result.recordsProcessed,
+        published: result.recordsPublished,
+        failed: isSuccess ? 0 : 1,
+        coveragePercent: result.coveragePercent,
+        error: result.error || null,
         timestamp: new Date().toISOString(),
       }),
       {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store, no-cache, must-revalidate",
-        },
-      }
+        status: isSuccess ? 200 : 500,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      },
+    );
+  } catch (error: any) {
+    return new Response(
+      JSON.stringify({
+        success: false,
+        date: getCurrentDate(),
+        status: "FAILED",
+        error: error?.message || "Cron execution failed",
+        timestamp: new Date().toISOString(),
+      }),
+      { status: 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
     );
   }
 }
