@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { getHistoricalRatesQuery } from '@/services/history.functions';
 import RateChart from '@/components/home/rate-chart';
+import { MonthlyAveragesCard } from '@/components/common/monthly-averages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { Calendar, TrendingUp, Download } from 'lucide-react';
@@ -70,11 +71,13 @@ function HistoryArchive() {
         </CardContent>
       </Card>
 
+      <MonthlyAveragesCard points={chartPoints} title="Monthly average egg rate in India" />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="w-5 h-5 text-primary" />
-            Historical Table
+            Historical Table — last {history.length} days
           </CardTitle>
         </CardHeader>
         <CardContent>
