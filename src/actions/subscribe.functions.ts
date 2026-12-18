@@ -13,7 +13,7 @@ const subscribeSchema = z.object({
 });
 
 export const subscribeToCityAlerts = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => subscribeSchema.parse(data))
+  .validator((data: unknown) => subscribeSchema.parse(data))
   .handler(async ({ data }): Promise<Result<{ email: string }>> => {
     // Persistence is wired once the Cloud backend is enabled.
     return { ok: true, data: { email: data.email } };

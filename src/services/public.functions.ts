@@ -24,37 +24,37 @@ export const fetchAdSlots = createServerFn({ method: "GET" }).handler(() => list
 export const fetchFaqs = createServerFn({ method: "GET" }).handler(() => listFaqs());
 
 export const fetchArticles = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ limit: z.number().int().min(1).max(50).optional() }).parse(data ?? {}),
   )
   .handler(({ data }) => listArticles(data.limit ?? 12));
 
 export const fetchArticle = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
+  .validator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
   .handler(({ data }) => getArticle(data.slug));
 
 export const fetchStaticPage = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
+  .validator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
   .handler(({ data }) => getStaticPage(data.slug));
 
 export const fetchStatePage = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
+  .validator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
   .handler(({ data }) => getStatePageData(data.slug));
 
 export const fetchStateSlugs = createServerFn({ method: "GET" }).handler(() => listStateSlugs());
 
 export const fetchCityPage = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
+  .validator((data: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(data))
   .handler(({ data }) => getCityPageData(data.slug));
 
 export const fetchCitySlugs = createServerFn({ method: "GET" }).handler(() => listCitySlugs());
 
 export const searchPublic = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ query: z.string().max(80) }).parse(data))
+  .validator((data: unknown) => z.object({ query: z.string().max(80) }).parse(data))
   .handler(({ data }) => searchPublicRegions(data.query));
 
 export const subscribeNewsletter = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(160),
@@ -72,7 +72,7 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
   });
 
 export const fetchRegionHistory = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         type: z.enum(["national", "state", "city"]),
