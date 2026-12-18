@@ -31,14 +31,18 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 function createSupabaseAdminClient() {
   const SUPABASE_URL = process.env['SUPABASE_URL'] || process.env['VITE_SUPABASE_URL'] || (import.meta.env && (import.meta.env as any)['VITE_SUPABASE_URL']);
-  const SUPABASE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'] || process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || (import.meta.env && (import.meta.env as any)['VITE_SUPABASE_PUBLISHABLE_KEY']);
+  // Admin client must use the service role key. Falling back to the publishable
+  // (anon) key or a hardcoded project made writes fail silently under RLS.
+  const SUPABASE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY'];
 
   if (!SUPABASE_URL || !SUPABASE_KEY) {
-    console.warn(`[Supabase Admin] Missing keys, utilizing fallback initialization`);
+    throw new Error(
+      "[Supabase Admin] SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in the server environment (Vercel env vars).",
+    );
   }
 
-  const url = SUPABASE_URL || "https://sgbdfnylgskctpsjicbd.supabase.co";
-  const key = SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9";
+  const url = SUPABASE_URL;
+  const key = SUPABASE_KEY;
 
   return createClient<Database>(url, key, {
     global: {
