@@ -1,20 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { NECCConnectorEngine } from "@/services/necc-connector.server";
+import { isCronAuthorized, cronUnauthorizedResponse } from "@/lib/cron-auth.server";
 
 export const Route = createFileRoute("/api/cron/update-necc-rates")({
   server: {
     handlers: {
-      GET: async () => {
-        return handleNeccCron();
-      },
-      POST: async () => {
-        return handleNeccCron();
-      },
+      GET: async ({ request }) => handleNeccCron(request),
+      POST: async ({ request }) => handleNeccCron(request),
     },
   },
 });
 
-async function handleNeccCron() {
+async function handleNeccCron(request: Request) {
+  if (!isCronAuthorized(request)) return cronUnauthorizedResponse();
   try {
     const engine = new NECCConnectorEngine();
     const result = await engine.fetchCurrentNECCRates();
@@ -28,22 +26,12 @@ async function handleNeccCron() {
         coveragePercent: result.coveragePercent,
         note: result.note,
       }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }
+      { status: result.success ? 200 : 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
     );
   } catch (err: any) {
     return new Response(
-      JSON.stringify({
-        success: false,
-        status: "ERROR",
-        error: err.message || "Failed to execute NECC rate cron",
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }
+      JSON.stringify({ success: false, status: "ERROR", error: err?.message || "Failed to execute NECC rate cron" }),
+      { status: 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
     );
   }
 }
