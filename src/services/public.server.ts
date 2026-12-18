@@ -120,7 +120,18 @@ export async function getHomepageData(): Promise<HomepageData> {
     .at(-1);
 
   const todayStr = toISODate();
-  if (!latestCityDate || latestCityDate < todayStr) {
+  // Also re-run when today only has carried-forward (unverified) rates:
+  // the once-daily cron may run before NECC publishes, and without this
+  // the first visitor after NECC publishes would still see stale rates.
+  // Throttled to once an hour via the newest updated_at.
+  const todayRows = (latestCities as any[]).filter((c) => c.effective_date === todayStr);
+  const hasVerifiedToday = todayRows.some((c) => c.is_verified);
+  const newestUpdate = todayRows
+    .map((c) => (c.updated_at ? new Date(c.updated_at).getTime() : 0))
+    .sort((a, b) => b - a)[0] || 0;
+  const staleUnverified =
+    todayRows.length > 0 && !hasVerifiedToday && Date.now() - newestUpdate > 60 * 60 * 1000;
+  if (!latestCityDate || latestCityDate < todayStr || staleUnverified) {
     try {
       const { AutomationEngine } = await import("./automation-engine.server");
       const engine = new AutomationEngine();
