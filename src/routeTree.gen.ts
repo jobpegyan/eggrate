@@ -17,6 +17,7 @@ import { Route as CitiesRouteImport } from './routes/cities'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as EggMarketAnalysisRouteImport } from './routes/egg-market-analysis'
+import { Route as EggPriceCalculatorRouteImport } from './routes/egg-price-calculator'
 import { Route as EggRateHistoryRouteImport } from './routes/egg-rate-history'
 import { Route as EggRateTodayRouteImport } from './routes/egg-rate-today'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -105,6 +106,11 @@ const DisclaimerRoute = DisclaimerRouteImport.update({
 const EggMarketAnalysisRoute = EggMarketAnalysisRouteImport.update({
   id: '/egg-market-analysis',
   path: '/egg-market-analysis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EggPriceCalculatorRoute = EggPriceCalculatorRouteImport.update({
+  id: '/egg-price-calculator',
+  path: '/egg-price-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EggRateHistoryRoute = EggRateHistoryRouteImport.update({
@@ -381,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/egg-market-analysis': typeof EggMarketAnalysisRoute
+  '/egg-price-calculator': typeof EggPriceCalculatorRoute
   '/egg-rate-history': typeof EggRateHistoryRoute
   '/egg-rate-today': typeof EggRateTodayRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -440,6 +447,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/egg-market-analysis': typeof EggMarketAnalysisRoute
+  '/egg-price-calculator': typeof EggPriceCalculatorRoute
   '/egg-rate-history': typeof EggRateHistoryRoute
   '/egg-rate-today': typeof EggRateTodayRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -500,6 +508,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
   '/egg-market-analysis': typeof EggMarketAnalysisRoute
+  '/egg-price-calculator': typeof EggPriceCalculatorRoute
   '/egg-rate-history': typeof EggRateHistoryRoute
   '/egg-rate-today': typeof EggRateTodayRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -561,6 +570,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/disclaimer'
     | '/egg-market-analysis'
+    | '/egg-price-calculator'
     | '/egg-rate-history'
     | '/egg-rate-today'
     | '/llms.txt'
@@ -620,6 +630,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/disclaimer'
     | '/egg-market-analysis'
+    | '/egg-price-calculator'
     | '/egg-rate-history'
     | '/egg-rate-today'
     | '/llms.txt'
@@ -679,6 +690,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/disclaimer'
     | '/egg-market-analysis'
+    | '/egg-price-calculator'
     | '/egg-rate-history'
     | '/egg-rate-today'
     | '/llms.txt'
@@ -740,6 +752,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DisclaimerRoute: typeof DisclaimerRoute
   EggMarketAnalysisRoute: typeof EggMarketAnalysisRoute
+  EggPriceCalculatorRoute: typeof EggPriceCalculatorRoute
   EggRateHistoryRoute: typeof EggRateHistoryRoute
   EggRateTodayRoute: typeof EggRateTodayRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -819,6 +832,13 @@ declare module '@tanstack/react-router' {
       path: '/egg-market-analysis'
       fullPath: '/egg-market-analysis'
       preLoaderRoute: typeof EggMarketAnalysisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/egg-price-calculator': {
+      id: '/egg-price-calculator'
+      path: '/egg-price-calculator'
+      fullPath: '/egg-price-calculator'
+      preLoaderRoute: typeof EggPriceCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/egg-rate-history': {
@@ -1291,6 +1311,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DisclaimerRoute: DisclaimerRoute,
   EggMarketAnalysisRoute: EggMarketAnalysisRoute,
+  EggPriceCalculatorRoute: EggPriceCalculatorRoute,
   EggRateHistoryRoute: EggRateHistoryRoute,
   EggRateTodayRoute: EggRateTodayRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,

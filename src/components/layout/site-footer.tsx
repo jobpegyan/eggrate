@@ -7,6 +7,9 @@ const RESOURCE_LINKS = [
   { label: "All states", to: "/states" },
   { label: "All cities", to: "/cities" },
   { label: "Price trends", to: "/trends" },
+  { label: "Egg price calculator", to: "/egg-price-calculator" },
+  { label: "Guides", to: "/guides" },
+  { label: "हिंदी में अंडे का भाव", to: "/hindi" },
   { label: "Blog", to: "/blog" },
   { label: "About us", to: "/about" },
 ];
@@ -74,8 +77,8 @@ export function SiteFooter() {
       <div className="border-t border-border/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            © {new Date().getFullYear()} {SITE.name}. Rates are indicative and sourced from
-            published market data.
+            © {new Date().getFullYear()} {SITE.name}. Rates are indicative, sourced from NECC
+            suggested rates and published market data, and updated daily.
           </p>
           <p>All India coverage</p>
         </div>
