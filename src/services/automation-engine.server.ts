@@ -330,23 +330,64 @@ export class AutomationEngine {
           if (!latestByCity.has(row.city_id)) latestByCity.set(row.city_id, row);
         }
 
+        // Cities with no rate in the last 60 days fall back to their
+        // state's rate today, then the national average today, so every
+        // active city shows a (clearly unverified) rate instead of a gap.
+        const { data: todayRateRows } = await fetchAllRows<any>((from, to) =>
+          supabase
+            .from("egg_rates")
+            .select("city_id, state_id, egg_rate")
+            .eq("effective_date", targetDateStr)
+            .eq("is_published", true)
+            .range(from, to),
+        );
+        const stateRateToday = new Map<string, number>();
+        let rateSum = 0;
+        for (const r of todayRateRows || []) {
+          const v = Number(r.egg_rate);
+          if (!v) continue;
+          rateSum += v;
+          if (r.state_id && !stateRateToday.has(r.state_id)) stateRateToday.set(r.state_id, v);
+        }
+        const nationalAvg = todayRateRows?.length ? rateSum / todayRateRows.length : 0;
+
         const carryRows: any[] = [];
         for (const city of activeCities || []) {
           if (coveredCityIds.has(city.id)) continue;
-          const base = latestByCity.get(city.id);
-          const marketId = base?.market_id || marketByCityId.get(city.id);
-          if (!base || !marketId) continue;
+          const marketId = marketByCityId.get(city.id);
+          if (!marketId) continue;
+          const own = latestByCity.get(city.id);
+          const fallbackRate = stateRateToday.get(city.state_id) || nationalAvg;
+          const base = own || (fallbackRate
+            ? {
+                city_id: city.id,
+                state_id: city.state_id,
+                market_id: marketId,
+                category_id: null,
+                egg_rate: Number(fallbackRate.toFixed(2)),
+                dozen_price: Number((fallbackRate * 12).toFixed(2)),
+                tray_price: Number((fallbackRate * 30).toFixed(2)),
+                hundred_price: Number((fallbackRate * 100).toFixed(2)),
+                peti_price: Number((fallbackRate * 210).toFixed(2)),
+                wholesale_price: Number(fallbackRate.toFixed(2)),
+                retail_price: Number((fallbackRate * 1.06).toFixed(2)),
+                currency: "INR",
+                source_id: null,
+                effective_date: targetDateStr,
+              }
+            : null);
+          if (!base) continue;
           const { effective_date: baseDate, ...rest } = base;
           carryRows.push({
             ...rest,
             state_id: base.state_id || city.state_id,
-            market_id: marketId,
+            market_id: base.market_id || marketId,
             effective_date: targetDateStr,
             is_verified: false,
             is_published: true,
             published_at: startTime,
             updated_at: startTime,
-            notes: `Carried forward from ${baseDate}; awaiting fresh NECC rate`,
+            notes: own ? `Carried forward from ${baseDate}; awaiting fresh NECC rate` : "Estimated from state/national rate today; awaiting fresh NECC rate",
           });
         }
         for (let i = 0; i < carryRows.length; i += 500) {
