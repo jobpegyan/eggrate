@@ -6,6 +6,7 @@ import { PageSkeleton } from "@/components/common/skeletons";
 import { Container, Section } from "@/components/common/section";
 import { CityAnalyticsSection } from "@/components/city/city-analytics";
 import { CityChart } from "@/components/city/city-chart";
+import { CityDailySummary } from "@/components/city/city-daily-summary";
 import { CityCompare } from "@/components/city/city-compare";
 import { CityHero } from "@/components/city/city-hero";
 import { CityHistory } from "@/components/city/city-history";
@@ -184,6 +185,8 @@ function CityPage() {
 
       <CityHero data={data} crumbs={crumbs} />
 
+      <CityDailySummary data={data} />
+
       <AdSlot position="below_hero" className="pt-8" minHeight={250} />
 
       <CityChart series={data.series} cityName={data.city.name} />
@@ -225,7 +228,7 @@ function CityPage() {
 
       <LatestArticles articles={data.articles} />
 
-      <Newsletter />
+      <Newsletter citySlug={data.city.slug} cityName={data.city.name} />
 
       <AdSlot position="footer_banner" className="pb-10" minHeight={90} />
 

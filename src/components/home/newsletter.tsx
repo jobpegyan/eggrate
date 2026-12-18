@@ -9,7 +9,13 @@ import { subscribeNewsletter } from "@/services/public.functions";
 
 const emailSchema = z.string().trim().email("Enter a valid email address").max(160);
 
-export function Newsletter() {
+export function Newsletter({
+  citySlug,
+  cityName,
+}: {
+  citySlug?: string;
+  cityName?: string;
+} = {}) {
   const [email, setEmail] = React.useState("");
   const [state, setState] = React.useState<"idle" | "loading" | "done">("idle");
   const [error, setError] = React.useState<string | null>(null);
@@ -23,7 +29,7 @@ export function Newsletter() {
     }
     setError(null);
     setState("loading");
-    const result = await subscribeNewsletter({ data: { email: parsed.data } });
+    const result = await subscribeNewsletter({ data: { email: parsed.data, citySlug } });
     if (result.ok) {
       setState("done");
       setEmail("");
@@ -43,11 +49,14 @@ export function Newsletter() {
                 <Mail className="size-5" aria-hidden />
               </span>
               <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-foreground">
-                Get the daily egg rate by email
+                {cityName
+                  ? `Get the daily ${cityName} egg rate by email`
+                  : "Get the daily egg rate by email"}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                One short email each morning with the national average and your city's price. No
-                spam, unsubscribe any time.
+                {cityName
+                  ? `Email price alert for ${cityName}: one short email each morning when the new rate is declared. No spam, unsubscribe any time.`
+                  : "One short email each morning with the national average and your city's price. No spam, unsubscribe any time."}
               </p>
             </div>
 

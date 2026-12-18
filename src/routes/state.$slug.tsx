@@ -212,7 +212,8 @@ function StatePage() {
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
               Statistics for {data.state.name}, last updated{" "}
-              {data.stats.lastUpdated ? formatDateLong(data.stats.lastUpdated) : "recently"}.
+              {data.stats.lastUpdated ? formatDateLong(data.stats.lastUpdated) : "recently"} ·
+              Source: NECC suggested rates and tracked local markets.
             </p>
           </Container>
         </Section>

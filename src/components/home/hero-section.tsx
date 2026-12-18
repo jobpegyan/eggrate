@@ -59,6 +59,12 @@ export function HeroSection({
               Verified NECC wholesale and retail egg prices for every major state and city, with
               per-egg, dozen, tray and peti pricing refreshed every single morning.
             </p>
+            {summary ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Last updated {formatDateLong(summary.effectiveDate)} · Source:{" "}
+                {summary.sourceName ?? "NECC suggested rates"} and tracked local markets.
+              </p>
+            ) : null}
 
             <div className="mt-6 max-w-xl">
               <RateSearch popular={popular} />

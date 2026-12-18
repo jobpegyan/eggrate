@@ -121,7 +121,7 @@ export function CityHero({ data, crumbs }: { data: CityPageData; crumbs: Crumb[]
                 <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border/60 pt-4 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
                     <Clock3 className="size-3.5" aria-hidden />
-                    Updated {formatDateTime(summary.lastUpdated)}
+                    Last updated {formatDateTime(summary.lastUpdated)} · Source: NECC suggested rate
                   </span>
                   {summary.verified ? (
                     <span className="inline-flex items-center gap-1.5 text-success">
