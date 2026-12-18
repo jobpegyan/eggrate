@@ -487,6 +487,22 @@ export class NECCConnectorEngine {
       console.warn("[NECC] Audit log failed:", auditErr.message);
     }
 
+    try {
+      await supabaseAdmin.from("system_logs").insert({
+        level: isSuccess ? "info" : "error",
+        source: "necc-import",
+        message: note,
+        context: {
+          target_date: todayStr,
+          imported: importedCount,
+          db_confirmed_today: dbConfirmedCount || 0,
+          today_centres: todayCount,
+        } as never,
+      });
+    } catch {
+      // Logging must never break the import.
+    }
+
     return {
       success: isSuccess,
       date: todayStr,

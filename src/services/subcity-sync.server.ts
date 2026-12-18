@@ -201,7 +201,7 @@ export async function syncSubCityRatesFromMainCities(
           retail_price: mainRate.retail_price ?? Number((Number(mainRate.egg_rate) * 1.06).toFixed(2)),
           currency: mainRate.currency || "INR",
           effective_date: mainRate.effective_date,
-          is_verified: true,
+          is_verified: false,
           is_published: true,
           published_at: now,
           updated_at: now,
@@ -211,11 +211,19 @@ export async function syncSubCityRatesFromMainCities(
       }
     }
 
+    // 4b. Never overwrite a verified official rate with a derived one:
+    // a hub city can appear as another cluster's sub-city, which used to
+    // flip Mumbai/Delhi NECC rows to "Unverified" while Live.
+    const verifiedCityIds = new Set(
+      (mainCityRates || []).filter((r) => r.is_verified).map((r) => r.city_id),
+    );
+    const rowsToSync = upsertRows.filter((r) => !verifiedCityIds.has(r.city_id));
+
     // 5. Dedupe by conflict key (clusters/state fallback can produce the same
     // city twice; Postgres rejects a batch that hits one row twice), then upsert.
     const dedupedRows = [
       ...new Map(
-        upsertRows.map((r) => [`${r.city_id}|${r.market_id}|${r.effective_date}`, r]),
+        rowsToSync.map((r) => [`${r.city_id}|${r.market_id}|${r.effective_date}`, r]),
       ).values(),
     ];
     if (dedupedRows.length > 0) {

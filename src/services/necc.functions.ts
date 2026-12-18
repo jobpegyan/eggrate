@@ -117,7 +117,7 @@ export const getNECCStatus = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(5);
 
-    const { data: todayCount } = await supabaseAdmin
+    const { count: todayCount } = await supabaseAdmin
       .from("egg_rates")
       .select("id", { count: "exact", head: true })
       .eq("effective_date", todayStr);

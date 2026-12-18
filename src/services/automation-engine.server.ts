@@ -297,50 +297,68 @@ export class AutomationEngine {
       // rows are never overwritten (ignoreDuplicates), and a later run the
       // same day replaces carried rows via the NECC/sub-city upserts.
       if (coveredCityIds.size < totalCities) {
-        const { data: latestDateRow } = await supabase
-          .from("egg_rates")
-          .select("effective_date")
-          .lt("effective_date", targetDateStr)
-          .order("effective_date", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        const maxAvailableDate = latestDateRow?.effective_date;
+        // Carry each missing city's OWN latest known rate (up to 60 days
+        // back). The old version only copied from the single latest date,
+        // so cities missing that day stayed missing every day after.
+        const sinceDate = new Date(`${targetDateStr}T00:00:00Z`);
+        sinceDate.setUTCDate(sinceDate.getUTCDate() - 60);
+        const sinceStr = sinceDate.toISOString().slice(0, 10);
+        const { data: recentRates } = await fetchAllRows<any>((from, to) =>
+          supabase
+            .from("egg_rates")
+            .select("city_id, state_id, market_id, category_id, egg_rate, dozen_price, tray_price, hundred_price, peti_price, wholesale_price, retail_price, currency, source_id, effective_date")
+            .lt("effective_date", targetDateStr)
+            .gte("effective_date", sinceStr)
+            .eq("is_published", true)
+            .order("effective_date", { ascending: false })
+            .range(from, to),
+        );
 
-        if (maxAvailableDate) {
-          const { data: latestBaseRates } = await fetchAllRows<any>((from, to) =>
-            supabase
-              .from("egg_rates")
-              .select("city_id, state_id, market_id, category_id, egg_rate, dozen_price, tray_price, hundred_price, peti_price, wholesale_price, retail_price, currency, source_id")
-              .eq("effective_date", maxAvailableDate)
-              .eq("is_published", true)
-              .range(from, to),
-          );
+        const { data: activeCities } = await fetchAllRows<any>((from, to) =>
+          supabase.from("cities").select("id, state_id").eq("status", "active").range(from, to),
+        );
+        const { data: activeMarkets } = await fetchAllRows<any>((from, to) =>
+          supabase.from("markets").select("id, city_id").eq("status", "active").range(from, to),
+        );
+        const marketByCityId = new Map<string, string>();
+        for (const m of activeMarkets || []) {
+          if (!marketByCityId.has(m.city_id)) marketByCityId.set(m.city_id, m.id);
+        }
 
-          const carryRowsByKey = new Map<string, any>();
-          for (const row of latestBaseRates || []) {
-            if (coveredCityIds.has(row.city_id) || !row.market_id) continue;
-            carryRowsByKey.set(`${row.city_id}|${row.market_id}`, {
-              ...row,
-              effective_date: targetDateStr,
-              is_verified: false,
-              is_published: true,
-              published_at: startTime,
-              updated_at: startTime,
-              notes: `Carried forward from ${maxAvailableDate}; awaiting fresh NECC rate`,
-            });
-          }
-          const carryRows = [...carryRowsByKey.values()];
-          for (let i = 0; i < carryRows.length; i += 500) {
-            const { error: carryErr } = await supabase.from("egg_rates").upsert(carryRows.slice(i, i + 500), {
-              onConflict: "city_id,market_id,effective_date",
-              ignoreDuplicates: true,
-            } as any);
-            if (carryErr) console.warn("[Pipeline] Carry-forward notice:", carryErr.message);
-          }
-          if (carryRows.length > 0) {
-            ({ data: targetRates } = await loadTargetRates());
-            coveredCityIds = new Set((targetRates || []).map((r) => r.city_id));
-          }
+        const latestByCity = new Map<string, any>();
+        for (const row of recentRates || []) {
+          if (!latestByCity.has(row.city_id)) latestByCity.set(row.city_id, row);
+        }
+
+        const carryRows: any[] = [];
+        for (const city of activeCities || []) {
+          if (coveredCityIds.has(city.id)) continue;
+          const base = latestByCity.get(city.id);
+          const marketId = base?.market_id || marketByCityId.get(city.id);
+          if (!base || !marketId) continue;
+          const { effective_date: baseDate, ...rest } = base;
+          carryRows.push({
+            ...rest,
+            state_id: base.state_id || city.state_id,
+            market_id: marketId,
+            effective_date: targetDateStr,
+            is_verified: false,
+            is_published: true,
+            published_at: startTime,
+            updated_at: startTime,
+            notes: `Carried forward from ${baseDate}; awaiting fresh NECC rate`,
+          });
+        }
+        for (let i = 0; i < carryRows.length; i += 500) {
+          const { error: carryErr } = await supabase.from("egg_rates").upsert(carryRows.slice(i, i + 500), {
+            onConflict: "city_id,market_id,effective_date",
+            ignoreDuplicates: true,
+          } as any);
+          if (carryErr) console.warn("[Pipeline] Carry-forward notice:", carryErr.message);
+        }
+        if (carryRows.length > 0) {
+          ({ data: targetRates } = await loadTargetRates());
+          coveredCityIds = new Set((targetRates || []).map((r) => r.city_id));
         }
       }
 
@@ -361,6 +379,25 @@ export class AutomationEngine {
           timestamp: startTime,
         },
       });
+
+      try {
+        await supabase.from("system_logs").insert({
+          level: syncStatus === "PUBLISHED" ? "info" : "warning",
+          source: "automation-pipeline",
+          message: `Pipeline run for ${targetDateStr}: ${syncStatus}, ${finalCityCount}/${totalCities} cities covered (${coveragePercent}%).`,
+          context: {
+            target_date: targetDateStr,
+            status: syncStatus,
+            coverage_percent: coveragePercent,
+            cities_covered: finalCityCount,
+            total_cities: totalCities,
+            necc_today_published: neccTodayPublished,
+            necc_note: neccNote,
+          } as never,
+        });
+      } catch {
+        // Logging must never break the pipeline.
+      }
 
       try {
         await (supabase as any).from("egg_market_analysis").upsert({
