@@ -3,6 +3,7 @@
  * Everything is derived from the database — no fixtures, no hardcoded rates.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetch-all-rows";
 import { toISODate } from "@/utils/format";
 import type {
   AdSlot,
@@ -39,10 +40,10 @@ function pct(current: number, previous: number): number {
 }
 
 async function loadLatestRates(): Promise<RegionRate[]> {
-  const { data, error } = await supabase
-    .from("city_rate_changes")
-    .select("*")
-    .order("city_slug", { ascending: true });
+  // Paginated: without .range() PostgREST silently caps this at 1000 cities.
+  const { data, error } = await fetchAllRows<any>((from, to) =>
+    supabase.from("city_rate_changes").select("*").order("city_slug", { ascending: true }).range(from, to),
+  );
 
   if (error) throw new Error(error.message);
   
