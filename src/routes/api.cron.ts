@@ -15,21 +15,8 @@ export const Route = createFileRoute("/api/cron")({
 });
 
 async function handleCron(request: Request) {
-  const url = new URL(request.url);
-  const keyParam = url.searchParams.get("key");
-  const authHeader = request.headers.get("authorization");
-
-  const expectedSecret = process.env["CRON_SECRET"] || process.env["AUTOMATION_API_KEY"];
-
-  if (expectedSecret && keyParam !== expectedSecret && authHeader !== `Bearer ${expectedSecret}`) {
-    return new Response(
-      JSON.stringify({ success: false, error: "Unauthorized: Invalid key" }),
-      {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
-  }
+  const { isCronAuthorized, cronUnauthorizedResponse } = await import("@/lib/cron-auth.server");
+  if (!isCronAuthorized(request)) return cronUnauthorizedResponse();
 
   try {
     const { AutomationEngine } = await import("@/services/automation-engine.server");
@@ -55,16 +42,18 @@ async function handleCron(request: Request) {
       },
     });
 
+    const isSuccess = pipelineResult.status === "PUBLISHED" || pipelineResult.status === "PARTIAL";
     return new Response(
       JSON.stringify({
-        success: true,
-        message: "Cron job executed successfully & rates refreshed",
+        success: isSuccess,
+        status: pipelineResult.status,
+        message: isSuccess ? "Cron job executed successfully & rates refreshed" : "Cron job failed to refresh rates",
         jobId,
         activeSources: sources?.length || 0,
         timestamp: new Date().toISOString(),
       }),
       {
-        status: 200,
+        status: isSuccess ? 200 : 500,
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "no-store, no-cache, must-revalidate",
