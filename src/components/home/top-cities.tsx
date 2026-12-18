@@ -66,6 +66,15 @@ export function TopCities({ cities }: { cities: RegionRate[] }) {
             </li>
           ))}
         </ul>
+        <div className="mt-8 text-center">
+          <Link
+            to="/cities"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            View all cities
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
       </Container>
     </Section>
   );

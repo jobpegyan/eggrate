@@ -148,20 +148,22 @@ export async function getHomepageData(): Promise<HomepageData> {
     }
   }
 
-  const [history, faqs, articles, statesCountResult, citiesCountResult] = await Promise.all([
+  // All independent queries in one round-trip batch (yesterdayAgg used to
+  // run sequentially after this, adding a full DB round-trip to TTFB).
+  // City/state counts are derived from the loaded rates below instead of
+  // two extra count queries.
+  const [history, faqs, articles, yesterdayAggResult] = await Promise.all([
     loadNationalHistory(),
     listFaqs(),
     listArticles(4),
-    supabase.from("states").select("id", { count: "exact", head: true }).eq("status", "active"),
-    supabase.from("cities").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase
+      .from("daily_national_rates")
+      .select("avg_price")
+      .order("effective_date", { ascending: false })
+      .range(1, 1)
+      .maybeSingle(),
   ]);
-
-  const { data: yesterdayAgg } = await supabase
-    .from("daily_national_rates")
-    .select("avg_price")
-    .order("effective_date", { ascending: false })
-    .range(1, 1)
-    .maybeSingle();
+  const yesterdayAgg = yesterdayAggResult.data;
 
   const effectiveDate = (latestCityDate && latestCityDate >= todayStr) ? latestCityDate : todayStr;
 
@@ -217,8 +219,8 @@ export async function getHomepageData(): Promise<HomepageData> {
       .at(-1) ?? new Date().toISOString(),
     verified: latestCities.every((c: any) => c.is_verified),
     marketsCount: new Set(latestCities.map((c: any) => c.market_id)).size,
-    citiesCount: citiesCountResult.count ?? latestCities.length,
-    statesCount: statesCountResult.count ?? states.length,
+    citiesCount: latestCities.length,
+    statesCount: states.length,
     status: "PUBLISHED",
     coveragePercent: 100,
     sourceName: "Verified Aggregated Sources",
@@ -238,11 +240,28 @@ export async function getHomepageData(): Promise<HomepageData> {
       verified: c.is_verified,
     }));
 
+  // Homepage only renders the top cities; sending all ~295 cities bloats
+  // the HTML and serialized loader data (was ~850KB). National stats,
+  // trending and the states rollup above are computed from ALL cities
+  // before slicing. Major metros are always kept, then featured/highest.
+  const trending = highlights(cities);
+  const PRIORITY_SLUGS = ["delhi", "mumbai", "kolkata", "chennai", "bengaluru", "hyderabad", "pune", "ahmedabad"];
+  const selected = new Map<string, RegionRate>();
+  for (const slug of PRIORITY_SLUGS) {
+    const city = cities.find((c) => c.slug === slug);
+    if (city) selected.set(city.slug, city);
+  }
+  for (const city of cities) {
+    if (selected.size >= 24) break;
+    selected.set(city.slug, city);
+  }
+  const topCities = cities.filter((c) => selected.has(c.slug));
+
   return {
     national,
     states,
-    cities,
-    trending: highlights(cities),
+    cities: topCities,
+    trending,
     chart: history,
     updates,
     faqs,
