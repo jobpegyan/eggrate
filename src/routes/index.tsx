@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerOnlyFn } from "@tanstack/react-start";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { AdSlot, StickyMobileAd } from "@/components/ads/ad-slot";
@@ -29,8 +30,16 @@ import {
   websiteSchema,
 } from "@/utils/seo";
 
+const setHomepageCacheHeader = createServerOnlyFn(async () => {
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+});
+
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
+    // Rates change once a day: let the CDN cache the homepage HTML for
+    // 5 minutes (stale-while-revalidate up to 1h) to cut TTFB.
+    if (typeof window === "undefined") await setHomepageCacheHeader();
     const [data, seoTemplate] = await Promise.all([
       context.queryClient.ensureQueryData(homepageQuery()),
       fetchSeoTemplate({ data: { pageType: "homepage" } }),
