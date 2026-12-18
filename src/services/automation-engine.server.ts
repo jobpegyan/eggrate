@@ -6,6 +6,7 @@ import {
   SyncSystemStatus
 } from "@/lib/automation-schemas";
 import { getCurrentDate, getYesterdayDate, getCurrentDateTime } from "@/lib/date-system";
+import { fetchAllRows } from "@/lib/fetch-all-rows";
 
 /**
  * Core Automation Engine logic (Phase 7 & Phase 8).
@@ -232,7 +233,11 @@ export class AutomationEngine {
   }
 
   /**
-   * Complete 15-Stage Automated Date & Synchronization Pipeline Run
+   * Daily synchronization pipeline.
+   * Order matters: fetch real NECC rates FIRST on every run, then fill any
+   * remaining cities. The old version returned early at >=95% coverage and
+   * copy-forwarded yesterday's rates as "verified today", so a run before
+   * NECC published locked in stale rates for the whole day.
    */
   async executeFullPipeline(targetDateStr: string = getCurrentDate()): Promise<{
     status: SyncSystemStatus;
@@ -245,110 +250,105 @@ export class AutomationEngine {
     await this.init();
 
     try {
-      // Stage 1: Check existing rates count for target date
       const { count: totalActiveCities } = await supabase
         .from("cities")
         .select("id", { count: "exact", head: true })
         .eq("status", "active");
-
-      const { data: existingRates } = await supabase
-        .from("egg_rates")
-        .select("city_id")
-        .eq("effective_date", targetDateStr)
-        .eq("is_published", true);
-
-      const existingCityCount = new Set((existingRates || []).map((r) => r.city_id)).size;
       const totalCities = totalActiveCities || 1;
-      const initialCoverage = Math.round((existingCityCount / totalCities) * 100);
 
-      if (initialCoverage >= 95) {
-        return {
-          status: "PUBLISHED",
-          recordsProcessed: existingRates?.length || 0,
-          recordsPublished: existingRates?.length || 0,
-          coveragePercent: initialCoverage,
-        };
-      }
-
-      // Stage 2: Attempt live fetch from official NECC portal
+      // Stage 1: Always try the live NECC fetch (it backfills the whole month).
+      let neccNote = "";
+      let neccTodayPublished = false;
       try {
         const { NECCConnectorEngine } = await import("./necc-connector.server");
         const neccEngine = new NECCConnectorEngine();
         const neccRes = await neccEngine.fetchCurrentNECCRates();
-        console.log("[Pipeline] Live NECC fetch result:", neccRes.note || neccRes);
+        neccNote = neccRes.note || "";
+        neccTodayPublished = neccRes.dbConfirmedCount > 0;
+        console.log("[Pipeline] Live NECC fetch result:", neccNote);
       } catch (neccErr: any) {
-        console.warn("[Pipeline] Live NECC fetch notice:", neccErr.message);
+        neccNote = neccErr?.message || "NECC fetch failed";
+        console.warn("[Pipeline] Live NECC fetch notice:", neccNote);
       }
 
-      // Stage 3: Trigger RPC auto-update function if available
+      // Stage 2: Optional RPC auto-update, if present in the DB.
       try {
         const { error: rpcErr } = await supabase.rpc("auto_update_egg_rates");
-        if (rpcErr) {
-          console.warn("auto_update_egg_rates RPC notice:", rpcErr.message);
-        }
+        if (rpcErr) console.warn("auto_update_egg_rates RPC notice:", rpcErr.message);
       } catch {
         // Non-blocking RPC notice
       }
 
-      // Stage 4: Fetch verified rates for target date or copy latest active set cleanly with targetDateStr timestamp
-      const { data: freshRates } = await supabase
-        .from("egg_rates")
-        .select("id, city_id, state_id, market_id, category_id, egg_rate, dozen_price, tray_price, hundred_price, peti_price, wholesale_price, retail_price, currency, is_verified, is_published")
-        .eq("effective_date", targetDateStr)
-        .eq("is_published", true);
+      // Stage 3: How many cities have a rate for the target date now?
+      const loadTargetRates = async () =>
+        fetchAllRows<any>((from, to) =>
+          supabase
+            .from("egg_rates")
+            .select("city_id")
+            .eq("effective_date", targetDateStr)
+            .eq("is_published", true)
+            .range(from, to),
+        );
+      let { data: targetRates } = await loadTargetRates();
+      let coveredCityIds = new Set((targetRates || []).map((r) => r.city_id));
 
-      let finalCityCount = new Set((freshRates || []).map((r) => r.city_id)).size;
-
-      // If fresh rates for target date are missing, propagate active rates from the latest available date
-      if (finalCityCount === 0) {
+      // Stage 4: Fill ONLY the cities still missing, carrying their latest
+      // known rate forward clearly marked unverified. Fresh NECC/sub-city
+      // rows are never overwritten (ignoreDuplicates), and a later run the
+      // same day replaces carried rows via the NECC/sub-city upserts.
+      if (coveredCityIds.size < totalCities) {
         const { data: latestDateRow } = await supabase
           .from("egg_rates")
           .select("effective_date")
+          .lt("effective_date", targetDateStr)
           .order("effective_date", { ascending: false })
           .limit(1)
           .maybeSingle();
-
         const maxAvailableDate = latestDateRow?.effective_date;
 
-        if (maxAvailableDate && maxAvailableDate < targetDateStr) {
-          const { data: latestBaseRates } = await supabase
-            .from("egg_rates")
-            .select("city_id, state_id, market_id, category_id, egg_rate, dozen_price, tray_price, hundred_price, peti_price, wholesale_price, retail_price, currency, source_id")
-            .eq("effective_date", maxAvailableDate)
-            .eq("is_published", true);
+        if (maxAvailableDate) {
+          const { data: latestBaseRates } = await fetchAllRows<any>((from, to) =>
+            supabase
+              .from("egg_rates")
+              .select("city_id, state_id, market_id, category_id, egg_rate, dozen_price, tray_price, hundred_price, peti_price, wholesale_price, retail_price, currency, source_id")
+              .eq("effective_date", maxAvailableDate)
+              .eq("is_published", true)
+              .range(from, to),
+          );
 
-          if (latestBaseRates && latestBaseRates.length > 0) {
-            const newRows = latestBaseRates.map((row) => ({
+          const carryRowsByKey = new Map<string, any>();
+          for (const row of latestBaseRates || []) {
+            if (coveredCityIds.has(row.city_id) || !row.market_id) continue;
+            carryRowsByKey.set(`${row.city_id}|${row.market_id}`, {
               ...row,
               effective_date: targetDateStr,
-              is_verified: true,
+              is_verified: false,
               is_published: true,
               published_at: startTime,
               updated_at: startTime,
-              notes: `Auto-synchronized rate pipeline for ${targetDateStr}`,
-            }));
-
-            await supabase.from("egg_rates").upsert(newRows, {
+              notes: `Carried forward from ${maxAvailableDate}; awaiting fresh NECC rate`,
+            });
+          }
+          const carryRows = [...carryRowsByKey.values()];
+          for (let i = 0; i < carryRows.length; i += 500) {
+            const { error: carryErr } = await supabase.from("egg_rates").upsert(carryRows.slice(i, i + 500), {
               onConflict: "city_id,market_id,effective_date",
               ignoreDuplicates: true,
             } as any);
-
-            try {
-              const { syncSubCityRatesFromMainCities } = await import("./subcity-sync.server");
-              await syncSubCityRatesFromMainCities(targetDateStr);
-            } catch (subSyncErr: any) {
-              console.warn("[AutomationEngine] Sub-city sync notice:", subSyncErr?.message);
-            }
-
-            finalCityCount = new Set(latestBaseRates.map((r) => r.city_id)).size;
+            if (carryErr) console.warn("[Pipeline] Carry-forward notice:", carryErr.message);
+          }
+          if (carryRows.length > 0) {
+            ({ data: targetRates } = await loadTargetRates());
+            coveredCityIds = new Set((targetRates || []).map((r) => r.city_id));
           }
         }
       }
 
+      const finalCityCount = coveredCityIds.size;
       const coveragePercent = Math.min(100, Math.round((finalCityCount / totalCities) * 100));
-      const syncStatus: SyncSystemStatus = coveragePercent >= 80 ? "PUBLISHED" : coveragePercent > 0 ? "PARTIAL" : "WAITING_FOR_TODAY";
+      const syncStatus: SyncSystemStatus =
+        coveragePercent >= 80 ? "PUBLISHED" : coveragePercent > 0 ? "PARTIAL" : "WAITING_FOR_TODAY";
 
-      // Stage 4: Audit log recording
       await supabase.from("automation_audit_logs").insert({
         action: "pipeline_run",
         status: syncStatus === "PUBLISHED" ? "success" : "warning",
@@ -356,13 +356,14 @@ export class AutomationEngine {
           target_date: targetDateStr,
           coverage_percent: coveragePercent,
           status: syncStatus,
+          necc_today_published: neccTodayPublished,
+          necc_note: neccNote,
           timestamp: startTime,
         },
       });
 
-      // Stage 5: Non-blocking AI analysis trigger
       try {
-        await supabase.from("egg_market_analysis").upsert({
+        await (supabase as any).from("egg_market_analysis").upsert({
           analysis_date: targetDateStr,
           market_trend: coveragePercent >= 80 ? "stable" : "neutral",
           summary: `Market rates synchronized for ${targetDateStr} with ${coveragePercent}% city coverage.`,
@@ -378,6 +379,7 @@ export class AutomationEngine {
         recordsProcessed: finalCityCount,
         recordsPublished: finalCityCount,
         coveragePercent,
+        error: neccTodayPublished ? undefined : neccNote || undefined,
       };
     } catch (err: any) {
       console.error("Full pipeline execution error:", err);
