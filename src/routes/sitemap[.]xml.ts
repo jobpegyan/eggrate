@@ -26,6 +26,27 @@ export const Route = createFileRoute('/sitemap.xml')({
     <priority>1.0</priority>
   </url>`;
 
+        // Key static pages
+        const staticPaths: [string, string, string][] = [
+          ['/egg-rate-today', 'daily', '0.9'],
+          ['/states', 'daily', '0.8'],
+          ['/cities', 'daily', '0.8'],
+          ['/egg-price-calculator', 'weekly', '0.8'],
+          ['/egg-rate-history', 'daily', '0.7'],
+          ['/trends', 'daily', '0.7'],
+          ['/guides', 'weekly', '0.7'],
+          ['/guides/what-is-necc-egg-rate', 'monthly', '0.6'],
+          ['/guides/tray-and-peti-price-calculation', 'monthly', '0.6'],
+          ['/guides/wholesale-vs-retail-egg-price', 'monthly', '0.6'],
+          ['/hindi', 'daily', '0.8'],
+          ['/blog', 'weekly', '0.6'],
+          ['/about', 'monthly', '0.4'],
+          ['/contact', 'monthly', '0.4'],
+        ];
+        staticPaths.forEach(([path, freq, priority]) => {
+          xml += `\n  <url>\n    <loc>${baseUrl}${path}</loc>\n    <changefreq>${freq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+        });
+
         // States
         states.data?.forEach(s => {
           xml += `
@@ -46,6 +67,13 @@ export const Route = createFileRoute('/sitemap.xml')({
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>`;
+        });
+
+        // Hindi city pages + city history pages
+        cities.data?.forEach(c => {
+          const lastmod = (c.updated_at || new Date().toISOString()).split('T')[0];
+          xml += `\n  <url>\n    <loc>${baseUrl}/hindi/city/${c.slug}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.6</priority>\n  </url>`;
+          xml += `\n  <url>\n    <loc>${baseUrl}/city/${c.slug}/egg-rate-history</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.5</priority>\n  </url>`;
         });
 
         // Blog Posts

@@ -39,6 +39,8 @@ import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as CitySlugRouteImport } from './routes/city.$slug'
 import { Route as CompareSlugRouteImport } from './routes/compare.$slug'
 import { Route as EggRateDateRouteImport } from './routes/egg-rate.$date'
+import { Route as GuidesIndexRouteImport } from './routes/guides/index'
+import { Route as GuidesSlugRouteImport } from './routes/guides/$slug'
 import { Route as HindiIndexRouteImport } from './routes/hindi/index'
 import { Route as StateSlugRouteImport } from './routes/state.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -218,6 +220,16 @@ const CompareSlugRoute = CompareSlugRouteImport.update({
 const EggRateDateRoute = EggRateDateRouteImport.update({
   id: '/egg-rate/$date',
   path: '/egg-rate/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesIndexRoute = GuidesIndexRouteImport.update({
+  id: '/guides/',
+  path: '/guides/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides/$slug',
+  path: '/guides/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HindiIndexRoute = HindiIndexRouteImport.update({
@@ -420,8 +432,10 @@ export interface FileRoutesByFullPath {
   '/city/$slug': typeof CitySlugRouteWithChildren
   '/compare/$slug': typeof CompareSlugRoute
   '/egg-rate/$date': typeof EggRateDateRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog/': typeof BlogIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/hindi/': typeof HindiIndexRoute
   '/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/admin/ads': typeof AuthenticatedAdminAdsRoute
@@ -481,8 +495,10 @@ export interface FileRoutesByTo {
   '/city/$slug': typeof CitySlugRouteWithChildren
   '/compare/$slug': typeof CompareSlugRoute
   '/egg-rate/$date': typeof EggRateDateRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog': typeof BlogIndexRoute
+  '/guides': typeof GuidesIndexRoute
   '/hindi': typeof HindiIndexRoute
   '/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/admin/ads': typeof AuthenticatedAdminAdsRoute
@@ -545,8 +561,10 @@ export interface FileRoutesById {
   '/city/$slug': typeof CitySlugRouteWithChildren
   '/compare/$slug': typeof CompareSlugRoute
   '/egg-rate/$date': typeof EggRateDateRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/state/$slug': typeof StateSlugRouteWithChildren
   '/blog/': typeof BlogIndexRoute
+  '/guides/': typeof GuidesIndexRoute
   '/hindi/': typeof HindiIndexRoute
   '/_authenticated/admin/activity-logs': typeof AuthenticatedAdminActivityLogsRoute
   '/_authenticated/admin/ads': typeof AuthenticatedAdminAdsRoute
@@ -609,8 +627,10 @@ export interface FileRouteTypes {
     | '/city/$slug'
     | '/compare/$slug'
     | '/egg-rate/$date'
+    | '/guides/$slug'
     | '/state/$slug'
     | '/blog/'
+    | '/guides/'
     | '/hindi/'
     | '/admin/activity-logs'
     | '/admin/ads'
@@ -670,8 +690,10 @@ export interface FileRouteTypes {
     | '/city/$slug'
     | '/compare/$slug'
     | '/egg-rate/$date'
+    | '/guides/$slug'
     | '/state/$slug'
     | '/blog'
+    | '/guides'
     | '/hindi'
     | '/admin/activity-logs'
     | '/admin/ads'
@@ -733,8 +755,10 @@ export interface FileRouteTypes {
     | '/city/$slug'
     | '/compare/$slug'
     | '/egg-rate/$date'
+    | '/guides/$slug'
     | '/state/$slug'
     | '/blog/'
+    | '/guides/'
     | '/hindi/'
     | '/_authenticated/admin/activity-logs'
     | '/_authenticated/admin/ads'
@@ -796,8 +820,10 @@ export interface RootRouteChildren {
   CitySlugRoute: typeof CitySlugRouteWithChildren
   CompareSlugRoute: typeof CompareSlugRoute
   EggRateDateRoute: typeof EggRateDateRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
   StateSlugRoute: typeof StateSlugRouteWithChildren
   BlogIndexRoute: typeof BlogIndexRoute
+  GuidesIndexRoute: typeof GuidesIndexRoute
   HindiIndexRoute: typeof HindiIndexRoute
   HindiCitySlugRoute: typeof HindiCitySlugRoute
 }
@@ -1012,6 +1038,20 @@ declare module '@tanstack/react-router' {
       path: '/egg-rate/$date'
       fullPath: '/egg-rate/$date'
       preLoaderRoute: typeof EggRateDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/': {
+      id: '/guides/'
+      path: '/guides'
+      fullPath: '/guides/'
+      preLoaderRoute: typeof GuidesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/$slug': {
+      id: '/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hindi/': {
@@ -1371,8 +1411,10 @@ const rootRouteChildren: RootRouteChildren = {
   CitySlugRoute: CitySlugRouteWithChildren,
   CompareSlugRoute: CompareSlugRoute,
   EggRateDateRoute: EggRateDateRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
   StateSlugRoute: StateSlugRouteWithChildren,
   BlogIndexRoute: BlogIndexRoute,
+  GuidesIndexRoute: GuidesIndexRoute,
   HindiIndexRoute: HindiIndexRoute,
   HindiCitySlugRoute: HindiCitySlugRoute,
 }
