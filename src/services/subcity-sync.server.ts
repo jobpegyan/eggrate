@@ -1,5 +1,7 @@
 import { supabaseAdmin as supabase } from "@/integrations/supabase/client.server";
 import { CITY_CLUSTERS, getSubCitySlugsForMainCity } from "@/utils/city-clusters";
+import { fetchAllRows } from "@/lib/fetch-all-rows";
+import { getCurrentDate } from "@/lib/date-system";
 
 export interface SyncSubCityResult {
   success: boolean;
@@ -21,15 +23,18 @@ export async function syncSubCityRatesFromMainCities(
     ratesSynced: 0,
     subCitiesProcessed: 0,
     errors: [],
-    date: targetDate || new Date().toISOString().slice(0, 10),
+    date: targetDate || getCurrentDate(),
   };
 
   try {
     // 1. Fetch all active cities with state info
-    const { data: allCities, error: citiesErr } = await supabase
-      .from("cities")
-      .select("id, name, slug, state_id, is_featured")
-      .eq("status", "active");
+    const { data: allCities, error: citiesErr } = await fetchAllRows<any>((from, to) =>
+      supabase
+        .from("cities")
+        .select("id, name, slug, state_id, is_featured")
+        .eq("status", "active")
+        .range(from, to),
+    );
 
     if (citiesErr || !allCities) {
       result.success = false;
@@ -49,10 +54,9 @@ export async function syncSubCityRatesFromMainCities(
     }
 
     // 2. Fetch all markets for active cities
-    const { data: allMarkets } = await supabase
-      .from("markets")
-      .select("id, city_id, slug")
-      .eq("status", "active");
+    const { data: allMarkets } = await fetchAllRows<any>((from, to) =>
+      supabase.from("markets").select("id, city_id, slug").eq("status", "active").range(from, to),
+    );
 
     const defaultMarketByCityId = new Map<string, string>();
     (allMarkets || []).forEach((m) => {
@@ -78,40 +82,33 @@ export async function syncSubCityRatesFromMainCities(
         status: "active" as const,
       }));
 
-      const { data: createdMarkets, error: marketCreateErr } = await supabase
-        .from("markets")
-        .upsert(marketInserts, { onConflict: "slug" })
-        .select("id, city_id");
-
-      if (!marketCreateErr && createdMarkets) {
-        createdMarkets.forEach((m) => defaultMarketByCityId.set(m.city_id, m.id));
+      for (let i = 0; i < marketInserts.length; i += 500) {
+        const { data: createdMarkets, error: marketCreateErr } = await supabase
+          .from("markets")
+          .upsert(marketInserts.slice(i, i + 500), { onConflict: "slug" })
+          .select("id, city_id");
+        if (!marketCreateErr && createdMarkets) {
+          createdMarkets.forEach((m) => defaultMarketByCityId.set(m.city_id, m.id));
+        }
       }
     }
 
-    // 3. Query main city rates for target date (or last 7 days if target date empty)
+    // 3. Query main city rates for exactly the target date.
+    // (The old gte/fallback version re-wrote old dates and never filled today.)
     const effectiveDateFilter = targetDate || result.date;
-
-    const { data: mainCityRates, error: ratesErr } = await supabase
-      .from("egg_rates")
-      .select("*")
-      .eq("is_published", true)
-      .gte("effective_date", effectiveDateFilter)
-      .order("effective_date", { ascending: false });
-
-    if (ratesErr || !mainCityRates || mainCityRates.length === 0) {
-      // Fallback to fetch latest rates from last 14 days
-      const { data: recentRates } = await supabase
+    const { data: mainCityRates, error: ratesErr } = await fetchAllRows<any>((from, to) =>
+      supabase
         .from("egg_rates")
         .select("*")
         .eq("is_published", true)
+        .eq("effective_date", effectiveDateFilter)
         .order("effective_date", { ascending: false })
-        .limit(200);
+        .range(from, to),
+    );
 
-      if (!recentRates || recentRates.length === 0) {
-        result.errors.push("No published egg rates found to sync.");
-        return result;
-      }
-      mainCityRates?.push(...recentRates);
+    if (ratesErr || !mainCityRates || mainCityRates.length === 0) {
+      result.errors.push(`No published egg rates for ${effectiveDateFilter} to sync.`);
+      return result;
     }
 
     // Group rates by city_id and effective_date
@@ -161,7 +158,7 @@ export async function syncSubCityRatesFromMainCities(
             retail_price: mainRate.retail_price ?? Number((Number(mainRate.egg_rate) * 1.06).toFixed(2)),
             currency: mainRate.currency || "INR",
             effective_date: mainRate.effective_date,
-            is_verified: true,
+            is_verified: false,
             is_published: true,
             published_at: now,
             updated_at: now,
@@ -174,10 +171,9 @@ export async function syncSubCityRatesFromMainCities(
     }
 
     // Secondary fallback: State-level sync for active cities not covered in explicit clusters
+    const coveredSlugs = new Set(Object.values(CITY_CLUSTERS).flat());
     for (const city of allCities) {
-      const isAlreadyCovered = Object.values(CITY_CLUSTERS).some((list) =>
-        list.includes(city.slug),
-      );
+      const isAlreadyCovered = coveredSlugs.has(city.slug);
       if (isAlreadyCovered) continue;
 
       // Find state fallback featured city
@@ -215,10 +211,16 @@ export async function syncSubCityRatesFromMainCities(
       }
     }
 
-    // 5. Bulk upsert in batches of 200
-    if (upsertRows.length > 0) {
-      for (let i = 0; i < upsertRows.length; i += 200) {
-        const batch = upsertRows.slice(i, i + 200);
+    // 5. Dedupe by conflict key (clusters/state fallback can produce the same
+    // city twice; Postgres rejects a batch that hits one row twice), then upsert.
+    const dedupedRows = [
+      ...new Map(
+        upsertRows.map((r) => [`${r.city_id}|${r.market_id}|${r.effective_date}`, r]),
+      ).values(),
+    ];
+    if (dedupedRows.length > 0) {
+      for (let i = 0; i < dedupedRows.length; i += 500) {
+        const batch = dedupedRows.slice(i, i + 500);
         const { error: upsertErr } = await supabase
           .from("egg_rates")
           .upsert(batch, {
