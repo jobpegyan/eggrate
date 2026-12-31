@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { supabase } from '@/integrations/supabase/client'
 import { SITE } from '@/lib/constants'
+import { BLOG_POSTS } from '@/content/blog-posts'
 
 export const Route = createFileRoute('/sitemap.xml')({
   server: {
@@ -76,15 +77,12 @@ export const Route = createFileRoute('/sitemap.xml')({
           xml += `\n  <url>\n    <loc>${baseUrl}/city/${c.slug}/egg-rate-history</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.5</priority>\n  </url>`;
         });
 
-        // Blog Posts
-        posts.data?.forEach(p => {
-          xml += `
-  <url>
-    <loc>${baseUrl}/blog/${p.slug}</loc>
-    <lastmod>${(p.updated_at || new Date().toISOString()).split('T')[0]}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>`;
+        // Blog Posts (DB + code-managed, deduped by slug; code wins)
+        const blogSlugs = new Map<string, string>();
+        posts.data?.forEach(p => blogSlugs.set(p.slug, (p.updated_at || new Date().toISOString()).split('T')[0]));
+        BLOG_POSTS.forEach(p => blogSlugs.set(p.slug, (p.updatedAt || p.publishedAt).split('T')[0]));
+        [...blogSlugs.entries()].forEach(([slug, lastmod]) => {
+          xml += `\n  <url>\n    <loc>${baseUrl}/blog/${slug}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`;
         });
 
         // Static Pages

@@ -4,6 +4,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetch-all-rows";
+import { BLOG_POSTS } from "@/content/blog-posts";
 import { toISODate } from "@/utils/format";
 import type {
   AdSlot,
@@ -285,9 +286,9 @@ export async function listArticles(limit = 12): Promise<ArticleSummary[]> {
     .select("slug,title,excerpt,author_name,published_at,read_minutes,tags")
     .eq("is_published", true)
     .order("published_at", { ascending: false })
-    .limit(limit);
+    .limit(Math.max(limit, 24));
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({
+  const dbPosts: ArticleSummary[] = (data ?? []).map((row) => ({
     slug: row.slug,
     title: row.title,
     excerpt: row.excerpt,
@@ -296,9 +297,19 @@ export async function listArticles(limit = 12): Promise<ArticleSummary[]> {
     readMinutes: row.read_minutes,
     tags: row.tags ?? [],
   }));
+  // Code-managed posts (src/content/blog-posts.ts) take precedence by slug;
+  // DB-only posts still show.
+  const codeSlugs = new Set(BLOG_POSTS.map((post) => post.slug));
+  const merged = [
+    ...BLOG_POSTS.map(({ content: _content, metaTitle: _mt, metaDescription: _md, ...summary }) => summary),
+    ...dbPosts.filter((post) => !codeSlugs.has(post.slug)),
+  ].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return merged.slice(0, limit);
 }
 
 export async function getArticle(slug: string): Promise<Article | null> {
+  const codePost = BLOG_POSTS.find((post) => post.slug === slug);
+  if (codePost) return codePost;
   const { data, error } = await supabase
     .from("posts")
     .select(

@@ -77,6 +77,7 @@ export interface ArticleSummary {
 }
 
 export interface Article extends ArticleSummary {
+  updatedAt?: string | null;
   content: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
