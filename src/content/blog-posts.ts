@@ -15,6 +15,75 @@ import type { Article } from "@/types/home";
  */
 export const BLOG_POSTS: Article[] = [
   {
+    slug: "egg-prices-india-2026-year-in-review",
+    title: "Egg Prices in India in 2026: Year in Review and What to Expect in 2027",
+    excerpt:
+      "2026 saw the usual seasonal swing in Indian egg prices, with a firm winter market. A look back at how rates moved through the year and what could shape prices in 2027.",
+    authorName: "EggRateToday",
+    publishedAt: "2026-12-31",
+    updatedAt: "2026-12-31",
+    readMinutes: 5,
+    tags: ["egg prices 2026", "year in review", "egg rate forecast"],
+    metaTitle: "Egg Prices in India in 2026: Year in Review | EggRateToday",
+    metaDescription:
+      "How egg prices moved in India through 2026, why winter rates stayed firm, and what to watch in 2027 — feed cost, demand and seasonal patterns explained.",
+    content: `As 2026 closes, eggs end the year the way they usually do in India: in a firm winter market. On 31 December 2026, the national average rate on this site is around **₹6.44 per egg**, with Delhi at ₹6.65, Mumbai at ₹6.60 and Kolkata at ₹6.85. That is a little softer than the mid-December peak, when several major markets were trading at ₹7 or above per egg, but still well above the levels buyers see in the quiet summer months. This post looks back at how prices behaved through 2026 and what is worth watching in 2027.
+
+## The shape of 2026: a familiar seasonal curve
+
+Indian egg prices follow a fairly reliable rhythm, and 2026 was no exception. The year broadly moved through the same phases traders plan around every year:
+
+- **Winter (roughly November to February)** is peak season. Cold weather lifts demand — eggs are seen as warming, protein-rich food — while birds lay slightly less efficiently, so supply tightens just as more buyers show up. Rates climb, and December is often the firmest month.
+- **Spring and early summer** usually bring relief. Demand eases after winter, production improves, and rates drift down from their peak.
+- **The hot summer months** are typically the softest for prices, as heat reduces both laying performance and, in many households, egg consumption.
+- **The festive and wedding season in autumn** starts pulling demand back up, setting the stage for the winter rise.
+
+Our [month-by-month seasonal guide](/blog/egg-prices-month-by-month-seasonal-pattern-india) explains this pattern in detail. The exact peak and trough change every year, but the direction of travel rarely surprises anyone who follows the market.
+
+## What pushed prices around in 2026
+
+Three forces did most of the work this year, as they do most years.
+
+**Feed cost** remains the single biggest input. Maize and soybean meal make up the bulk of a layer bird's diet, so when grain prices rise, poultry farmers need a higher egg rate just to break even — and when feed softens, there is room for rates to ease. Our post on [how feed cost drives the egg rate](/blog/feed-cost-and-egg-rate) breaks down that link.
+
+**Seasonal demand** did its usual winter work. The climb into December, with major markets crossing ₹7 per egg in mid-month before easing slightly towards New Year, is the classic pattern: strong household and institutional demand meeting seasonally tighter supply. [Why egg prices rise every winter](/blog/why-egg-prices-rise-in-winter) covers the mechanics.
+
+**Regional supply and transport** explain why the same day can show noticeably different rates in different cities. Producing belts such as parts of Andhra Pradesh, Telangana, Tamil Nadu and Maharashtra tend to set the base, while consuming cities further from production — Delhi and Kolkata, for example — often trade higher once transport and handling are added. That is also why the declared NECC rate and your local mandi rate are not always identical; see [NECC rate vs local mandi rate](/blog/necc-rate-vs-local-mandi-rate).
+
+## Reading the year-end numbers
+
+A national average near ₹6.44 per egg on the last day of December, after a mid-month peak above ₹7 in several markets, tells a simple story: the winter market was strong but not runaway, and late-December arrivals were enough to take some heat out of prices. For a household, the practical translation is in the [egg price calculator](/egg-price-calculator): at these rates a dozen eggs at wholesale works out to roughly ₹78–82 depending on your city, with retail prices above that. City pages such as [Delhi](/city/delhi) and [Mumbai](/city/mumbai) show the same maths for tray and peti quantities, and the [Hindi pages](/hindi) carry the daily rates in Hindi.
+
+If you want the longer view, the [egg rate history](/egg-rate-history) and [price trends](/trends) pages show how daily rates have moved, which is the best antidote to judging the market by a single day's number.
+
+## What to expect in 2027
+
+Nobody can promise a rate for a specific date — eggs are a daily-traded commodity — but the watch-list for 2027 is clear:
+
+- **January and February:** winter demand usually keeps rates firm before the spring easing begins. A sharp cold wave can push prices up quickly; a mild winter can soften them sooner.
+- **Feed prices:** watch maize and soybean meal. Sustained increases there almost always show up in egg rates within weeks, because farmers cannot sell below cost for long.
+- **Summer:** expect the usual seasonal softening, unless extreme heat hits production harder than normal.
+- **Festive season and winter 2027:** demand should build again from autumn, with December once more the month to watch.
+
+The honest summary is that 2027 will probably rhyme with 2026: a seasonal curve, feed cost setting the floor, and winter setting the peak. The level at which that curve sits depends mostly on grain prices and how much new laying capacity farmers add.
+
+## Frequently asked questions
+
+### Were egg prices high in 2026?
+
+Winter 2026 was firm, with major markets trading around ₹7 or more per egg in mid-December before easing to a national average near ₹6.44 by 31 December. Summer rates were, as usual, considerably softer.
+
+### Will egg prices fall in January 2027?
+
+Not necessarily right away. January is still winter season, so rates often stay firm before easing as the weather warms. Feed cost changes can override the seasonal pattern in either direction.
+
+### Where can I track egg prices through 2027?
+
+Check your city page daily for the declared rate, use the [history pages](/egg-rate-history) for trends, and compare with neighbouring cities before bulk buying. Rates on this site update once a day after the NECC declaration.
+
+Whatever 2027 brings, the daily rate will keep telling the story one morning at a time — and we will keep publishing it. Happy New Year from EggRateToday.`,
+  },
+  {
     slug: "how-to-check-todays-egg-rate-in-your-city",
     title: "How to Check Today's Egg Rate in Your City",
     excerpt:
