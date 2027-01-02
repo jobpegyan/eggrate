@@ -7,9 +7,9 @@ import { breadcrumbSchema, buildSeo, organizationSchema } from "@/utils/seo";
 export const Route = createFileRoute("/about")({
   head: () =>
     buildSeo({
-      title: "About EggRateToday — Daily NECC Egg Rates for 295 Indian Cities",
+      title: "About EggRateToday — Our Story | Daily NECC Egg Rates for 295 Indian Cities",
       description:
-        "EggRateToday publishes the daily NECC suggested egg rate for 295 cities across India — per egg, dozen, tray and peti — updated automatically every morning with full price history.",
+        "The story behind EggRateToday: one free, simple place to check today's egg rate in 295 Indian cities — per egg, dozen, tray and peti — updated daily from NECC, in English and Hindi.",
       path: "/about",
       schema: [
         organizationSchema(),
@@ -22,32 +22,65 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-const SECTIONS: { heading: string; body: string[] }[] = [
+const SECTIONS: { heading: string; body: string[]; list?: string[] }[] = [
   {
-    heading: "What EggRateToday does",
+    heading: "Welcome to EggRateToday",
     body: [
-      "EggRateToday answers one question quickly and accurately: what does an egg cost today in your city? We publish the daily egg rate for 295 cities across every Indian state and union territory — per egg, per dozen, per tray (30 eggs), per 100 eggs and per peti (210 eggs) — with wholesale and estimated retail figures, the change since yesterday, and day-by-day price history.",
-      "Traders, retailers, bakeries, hotels and households all check the same numbers here, in English and in Hindi.",
+      "Hello, and welcome! EggRateToday is a small, free website with one simple job: to tell you what an egg costs today in your city. No confusion, no phone calls to three different shops, no guessing. Just open the site, find your city, and see today's rate — per egg, per dozen, per tray and per peti.",
+      "This page is our story: why this site exists, how it works, and the promise we make to everyone who uses it.",
     ],
   },
   {
-    heading: "Where the rates come from",
+    heading: "Our Story",
     body: [
-      "Our primary source is NECC, the National Egg Co-ordination Committee, which declares a daily suggested egg rate for centres across India. Every morning our system automatically fetches the latest NECC declaration, matches each centre to its city, and publishes the updated rates — no manual copying, and yesterday's rate is never relabelled as today's.",
-      "Cities without their own NECC centre take their rate from their hub city or state rate. Those figures are clearly marked as estimated/unverified until a fresh declared rate covers them, and every page shows when it was last updated and where the rate came from.",
+      "It started with a very ordinary problem. Egg prices in India change almost every day — up in winter, down in summer, sometimes different from one week to the next. But if you simply wanted to know today's correct rate, there was no easy answer. The shopkeeper said one price, the mandi said another, and a neighbour would swear he bought eggs cheaper yesterday. Everyone had a number, and nobody knew which one was right.",
+      "The official rate does exist. NECC, the National Egg Co-ordination Committee, declares a suggested egg rate every day for centres across India. But finding it was hard work: the information was scattered, difficult to read on a phone, and written for traders, not for a family buying a dozen eggs or a small shop owner buying a tray. And even when you found the per-egg rate, the real questions were still unanswered — what should a dozen cost? A tray of 30? A full peti of 210? The maths confused almost everyone, and in that confusion, people quietly lost money: families overpaid at the counter, small sellers priced too low or too high, and farmers had no simple way to check what their eggs should fetch.",
+      "So we searched for one clean, simple place that showed today's rate, city by city, in plain language. We could not find it. The pages we found were outdated, copied from each other, full of old rates, or so cluttered that the actual price was the hardest thing to see. That is when we decided: if this simple thing does not exist, we will build it ourselves — free for everyone, and easy enough for anyone to use.",
+      "It was not quick, and it was not easy. We learned slowly, piece by piece, mostly in the evenings and at night after the day's other work was done. How NECC declares its rates. How a centre's rate connects to nearby cities. How to update hundreds of cities automatically every morning so yesterday's rate is never shown as today's. Many small things broke along the way, and each one taught us something. But slowly, the site became what we had imagined at the start.",
+      "Today, EggRateToday shows the daily egg rate for 295 cities across every Indian state and union territory, updated automatically every morning from the NECC declaration, with dozen, tray and peti prices calculated for you, full price history, and pages in Hindi as well as English. The best part is not the technology. It is the simple moment when someone checks the rate before buying, knows the fair price, and does not get overcharged. That one small moment is why this site exists.",
     ],
   },
   {
-    heading: "How prices are calculated",
-    body: [
-      "Rates are declared per egg. Unit prices are simple multiples: dozen = rate × 12, tray = rate × 30, 100 eggs = rate × 100, peti = rate × 210 (7 trays). The retail figure adds a typical local margin to the wholesale rate; your neighbourhood shop may differ slightly.",
-      "You can do the same maths for any quantity with our egg price calculator, using today's live rate for your city.",
+    heading: "What We Do",
+    body: ["Using EggRateToday takes less than a minute:"],
+    list: [
+      "Open the site and find your city — 295 cities across India, or browse by state.",
+      "See today's rate per egg, with the change since yesterday, so you know if prices are rising or falling.",
+      "Check the ready-made prices for a dozen, a tray (30 eggs), 100 eggs and a peti (210 eggs) — no maths needed.",
+      "Look at the last 7 and 30 days to understand the trend before you buy in bulk or fix a selling price.",
+      "Read everything in English or in Hindi, whichever is easier for you.",
     ],
   },
   {
-    heading: "Please note",
+    heading: "Why People Use Us",
+    body: [],
+    list: [
+      "100% free to check rates — no payment, ever, for seeing today's price.",
+      "No login needed. Open the page, see the rate, done.",
+      "Updated daily, automatically, from the NECC declaration — yesterday's rate is never relabelled as today's.",
+      "Hindi and English both, because a rate is only useful if you can read it comfortably.",
+      "Fast and simple on any phone, even on a slow connection.",
+      "Honest labels: every page shows when it was last updated and where the rate came from, and estimated figures are clearly marked.",
+    ],
+  },
+  {
+    heading: "More Than Just Rates",
     body: [
-      "NECC rates are suggestive and for reference only — NECC itself states they are not mandatory. Actual transaction prices vary by market, stock, transport cost and negotiation. EggRateToday rates are indicative and should be confirmed with your local market before a large trade.",
+      "A daily rate is the heart of the site, but over time we added the tools people kept asking for. The egg price calculator works out the cost of any quantity at today's rate in your city. Price history pages show how rates moved over weeks and months, with monthly averages. Our guides explain things like what the NECC rate really means and how tray and peti pricing works, and the blog answers everyday questions — why egg prices rise in winter, how to store eggs at home, desi egg versus farm egg, and more. You can also sign up for a free email price alert for your city, so the rate comes to you instead of you coming to it.",
+    ],
+  },
+  {
+    heading: "Our Promise to You",
+    body: [
+      "Checking today's egg rate on EggRateToday will always be free. We will always show our source clearly — the NECC suggested rate — and we will always be honest about what it means: NECC rates are suggestive, not mandatory, so the price in your local market or neighbourhood shop may differ a little depending on stock, transport and margin. We would rather tell you that clearly than pretend one number fits every shop in India.",
+      "And we will keep the site simple. No clutter standing between you and the rate. That was the whole idea on the first day, and it is still the idea today.",
+    ],
+  },
+  {
+    heading: "Thank You",
+    body: [
+      "Thank you for visiting, and for trusting us with something as everyday — and as important — as the price of an egg. Whether you are a family buying a dozen, a shopkeeper fixing tomorrow's price, a farmer checking the market, or a trader buying petis, this site was built for you.",
+      "If you spot a wrong rate, want your city added, or have an idea to make the site better, write to us at support@egg-rate.today. We read every message, and many of the best improvements on this site began as a suggestion from a visitor like you.",
     ],
   },
 ];
@@ -74,6 +107,13 @@ function AboutPage() {
                 {paragraph}
               </p>
             ))}
+            {section.list && (
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
+                {section.list.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ol>
+            )}
           </section>
         ))}
 
@@ -90,6 +130,10 @@ function AboutPage() {
             ·{" "}
             <Link to="/guides" className="font-medium text-primary hover:underline">
               Egg price guides
+            </Link>{" "}
+            ·{" "}
+            <Link to="/blog" className="font-medium text-primary hover:underline">
+              Blog
             </Link>{" "}
             ·{" "}
             <Link to="/hindi" className="font-medium text-primary hover:underline">
