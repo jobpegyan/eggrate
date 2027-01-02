@@ -15,6 +15,90 @@ import type { Article } from "@/types/home";
  */
 export const BLOG_POSTS: Article[] = [
   {
+    slug: "how-to-store-eggs-at-home-india",
+    title: "How to Store Eggs at Home: Fridge, Room Temperature and Shelf Life in India",
+    excerpt:
+      "Fridge or kitchen shelf? How long eggs actually keep in Indian conditions, whether to wash them, the float test, and simple habits that stop good eggs going bad.",
+    authorName: "EggRateToday",
+    publishedAt: "2027-01-02",
+    updatedAt: "2027-01-02",
+    readMinutes: 5,
+    tags: ["egg storage", "egg shelf life", "fridge eggs", "float test"],
+    metaTitle: "How to Store Eggs at Home in India: Fridge vs Room Temperature | EggRateToday",
+    metaDescription:
+      "How long eggs keep in the fridge and at room temperature in India, whether to wash eggs before storing, the float test, and storage tips for summer heat and power cuts.",
+    content: `Eggs look sturdy, but they are quietly perishable. An egg starts ageing the moment it is laid: moisture and gas escape through the shell, the white thins, and the air pocket inside grows. How you store eggs at home decides whether a tray bought on Sunday is still good the following weekend — and in India, where summer kitchens can sit well above 35°C and power cuts are a fact of life, storage habits matter more than in cooler countries.
+
+## Fridge or room temperature?
+
+In most Indian homes the honest answer is: **the fridge, whenever you can**. Refrigeration slows ageing dramatically. As general guidance:
+
+- **In the fridge (around 4°C):** eggs generally keep well for about **3 to 5 weeks** from purchase, and often remain usable a little beyond that if they pass the freshness checks below.
+- **At room temperature in a cool season (roughly 20–25°C):** eggs are usually fine for about **1 to 2 weeks**.
+- **At room temperature in summer heat (30°C and above):** treat it as **a few days, not weeks**. Heat speeds up spoilage and bacterial growth, so a tray left on a hot kitchen counter in May is a gamble.
+
+These are ranges, not guarantees — how fresh the eggs were when you bought them matters as much as where you keep them. Eggs from a fast-moving shop, bought close to the laying date, will outlast eggs that sat in a wholesaler's godown. Buying in bulk only saves money if storage keeps up, which is why our [bulk peti buying and storage guide](/blog/buying-eggs-in-bulk-peti-rate-storage-guide) pairs quantity with shelf life.
+
+## Where in the fridge?
+
+The fridge door is the worst spot: it warms up every time the door opens, and eggs there age faster and pick up odours. Keep eggs **on a middle or back shelf**, where temperature is most stable, in their original tray or carton rather than loose in the door rack. The carton also protects shells from cracking and slows moisture loss.
+
+Two more small habits help:
+
+- **Pointed end down.** Stored with the blunt end up, the yolk stays centred and the air pocket stays where it belongs, which keeps quality a bit longer.
+- **Away from strong-smelling food.** Shells are porous; eggs stored next to cut onions or leftover curry can absorb flavours.
+
+## Should you wash eggs before storing?
+
+No — **do not wash eggs before storing them**. A freshly laid egg has a natural protective coating (often called the bloom or cuticle) that seals the shell's pores. Washing removes that coating and can push bacteria through the shell, shortening shelf life. Commercial eggs in India are usually sold unwashed for exactly this reason.
+
+If an egg is visibly dirty, wipe it with a dry cloth, or wash it **just before cooking** and use it straight away. The same logic applies to the fridge: store first, wash at cooking time, if at all.
+
+## Power cuts and summer heat
+
+A fridge that loses power for an hour or two is not a disaster — keep the door shut and the cold inside holds reasonably well. Problems start with long or repeated cuts in peak summer, when the inside warms towards room temperature again and again. Repeated warming and cooling also causes condensation on shells, which encourages bacterial growth.
+
+Practical steps for hot months:
+
+- Buy smaller quantities more often in summer, even if the per-egg price is slightly higher — the [egg price calculator](/egg-price-calculator) shows what a dozen, tray or peti costs at today's rate, so you can judge whether the bulk saving is worth the spoilage risk.
+- Keep the tray in the coolest, darkest corner away from the stove and direct sun if the fridge is full.
+- Use older eggs first. A simple system — new tray behind, old tray in front — prevents the forgotten-egg problem.
+
+## The float test and other freshness checks
+
+The **float test** is the classic home check. Fill a bowl with water and lower the egg in:
+
+- **Sinks and lies flat:** very fresh.
+- **Sinks but stands upright, or tilts:** older, but usually still fine — use it soon, ideally in well-cooked dishes.
+- **Floats to the surface:** the air pocket has grown large; the egg is old and best discarded.
+
+The float test measures age, not safety directly, so pair it with common sense: crack each egg into a separate small bowl before adding it to a pan or batter. A fresh egg has a firm, domed yolk and thick white that holds together; an old egg spreads thin. Any egg with a **bad smell, pinkish or greenish white, or a cracked, slimy shell** should go straight in the bin, float test or not.
+
+## Tray storage for shops and heavy users
+
+If you buy by the tray (30 eggs) or peti, storage discipline is money. Keep trays stacked in a cool, ventilated spot off the floor, rotate stock so the oldest tray is used first, and never mix a new batch into an old tray — you lose track of age. In winter, when rates are firm, the temptation is to stock up; remember that even refrigerated eggs have a limit of roughly a month, so buying beyond what you will use in that window rarely pays. City pages such as [Delhi](/city/delhi) show today's tray and peti prices if you are planning a bulk buy, and the [Hindi pages](/hindi) carry the same rates in Hindi.
+
+## Frequently asked questions
+
+### How long do eggs last in the fridge in India?
+
+As a general guide, about 3 to 5 weeks from purchase in a properly cold fridge. Use the float test and the crack-into-a-bowl check for eggs near the end of that window.
+
+### Can I keep eggs outside the fridge in winter?
+
+In a cool winter kitchen (roughly 20–25°C), eggs usually keep for 1 to 2 weeks at room temperature. In summer heat, move them to the fridge or use them within a few days.
+
+### Is it safe to eat an egg that floats?
+
+A floating egg is old, and the safe choice is to discard it. Sinking eggs that stand upright are older but generally usable if they smell normal when cracked.
+
+### Why do eggs go bad faster in summer?
+
+Heat speeds up moisture loss, bacterial growth and the breakdown of the white. That is why summer storage in India should mean the fridge, smaller purchases, and faster turnover.
+
+Store eggs cold, unwashed and pointed-end down, and a tray will comfortably outlast the week — whatever the season outside.`,
+  },
+  {
     slug: "egg-prices-india-2026-year-in-review",
     title: "Egg Prices in India in 2026: Year in Review and What to Expect in 2027",
     excerpt:
